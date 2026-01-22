@@ -1,0 +1,83 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin name="chaotic_plugin" filename="libchaotic_plugin.so">
+      <header>
+        <seq>-999999999</seq>
+        <stamp>
+          <sec>2147483647</sec>
+          <nsec>4294967295</nsec>
+        </stamp>
+        <frame_id>galaxy</frame_id>
+      </header>
+      <name>chaotic_object</name>
+      <id>0</id>
+      <position>
+        <x>1000.0</x>
+        <y>1000.0</y>
+        <z>1000.0</z>
+      </position>
+      <orientation>
+        <x>0.707</x>
+        <y>0.707</y>
+        <z>0.0</z>
+        <w>0.0</w>
+      </orientation>
+    </plugin>
+    <model name="chaotic_model">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius>10000</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>5000</radius>
+              <length>1</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Blue</name>
+            </script>
+          </material>
+        </visual>
+        <sensor name="insane_sensor" type="logical_camera">
+          <always_on>true</always_on>
+          <update_rate>0.1</update_rate>
+          <pose>10 20 30 0 0 0</pose>
+          <visualize>true</visualize>
+          <logical_camera>
+            <aspect_ratio>100.0</aspect_ratio>
+            <far>inf</far>
+            <frame_rate>1e9</frame_rate>
+            <horizontal_fov>6.28</horizontal_fov>
+          </logical_camera>
+        </sensor>
+      </link>
+    </model>
+    <gravity>0 0 0</gravity>
+    <magnetic_field>1e9 1e9 1e9</magnetic_field>
+    <atmosphere type="adiabatic">
+      <temperature>10000</temperature>
+      <pressure>0.1</pressure>
+    </atmosphere>
+  </world>
+</sdf>

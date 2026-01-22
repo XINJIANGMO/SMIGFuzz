@@ -1,0 +1,171 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="center_of_volume_poisoned">
+
+    <physics name="unstable" type="ignored">
+      <real_time_factor>NaN</real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density>-1000</uniform_fluid_density>
+    </plugin>
+
+    <model name='no_offset_impossible'>
+      <pose>0 0 0 0 0 0</pose>
+      <link name='link'>
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <inertia>
+            <ixx>-166.66</ixx>
+            <ixy>Inf</ixy>
+            <ixz>NaN</ixz>
+            <iyy>-166.66</iyy>
+            <iyz>Inf</iyz>
+            <izz>NaN</izz>
+          </inertia>
+          <mass>-1000.0</mass>
+        </inertial>
+        <visual name='visual'>
+          <pose>0 0 0 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1e308 1e308 1e308</size>
+            </box>
+          </geometry>
+        </visual>
+        <collision name='collision'>
+          <pose>0 0 0 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>1e-308 1e-308 1e-308</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name='no_offset_rotated_impossible'>
+      <pose>Inf NaN -Inf 0.1 0.2 0.3</pose>
+      <link name='link'>
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <pose>0 0 0 0 0 0</pose>
+          <inertia>
+            <ixx>NaN</ixx>
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>NaN</iyy>
+            <iyz>NaN</iyz>
+            <izz>NaN</izz>
+          </inertia>
+          <mass>Inf</mass>
+        </inertial>
+        <visual name='visual'>
+          <pose>0 0 0 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0 -Inf NaN</size>
+            </box>
+          </geometry>
+        </visual>
+        <collision name='collision'>
+          <pose>0 0 0 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>-1e308 1e308 -1e308</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name='com_cov_offset_impossible'>
+      <pose>0 3 0 0 0 0</pose>
+      <link name='link'>
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <pose>-1 -1 -1 0 0 0</pose>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+          <mass>-1000.0</mass>
+        </inertial>
+        <visual name='visual'>
+          <pose>-1 -1 -1 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </visual>
+        <collision name='collision'>
+          <pose>-1 -1 -1 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>Inf NaN -Inf</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name='com_cov_offset_rotated_impossible'>
+      <pose>-3 3 0 0.1 0.2 0.3</pose>
+      <link name='link'>
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <pose>1 1 1 0 0 0</pose>
+          <inertia>
+            <ixx>1e-308</ixx>
+            <ixy>-1e-308</ixy>
+            <ixz>Inf</ixz>
+            <iyy>NaN</iyy>
+            <iyz>-Inf</iyz>
+            <izz>0</izz>
+          </inertia>
+          <mass>1e308</mass>
+        </inertial>
+        <visual name='visual'>
+          <pose>1 1 1 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>-1 -1 -1</size>
+            </box>
+          </geometry>
+        </visual>
+        <collision name='collision'>
+          <pose>1 1 1 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+  </world>
+</sdf>

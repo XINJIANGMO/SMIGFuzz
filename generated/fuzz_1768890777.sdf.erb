@@ -1,0 +1,62 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <model name="chaotic_model">
+    <static>false</static>
+    <link name="link">
+      <inertial>
+        <mass>-5.0</mass> <!-- Negative mass -->
+        <inertia>
+          <ixx>1000.0</ixx> <!-- Unusually high inertia -->
+          <iyy>0.0</iyy> <!-- Zero inertia -->
+          <izz>-100.0</izz> <!-- Negative inertia -->
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <sphere>
+            <radius>-2.0</radius> <!-- Negative radius -->
+          </sphere>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <cylinder>
+            <radius>0.1</radius>
+            <length>1000.0</length> <!-- Unusually long cylinder -->
+          </cylinder>
+        </geometry>
+      </visual>
+      <sensor name="ghost_sensor" type="logical_camera">
+        <pose>0 0 0 0 0 0</pose>
+        <logical_camera>
+          <near>0.1</near>
+          <far>5000.0</far>
+          <horizontal_fov>6.28318</horizontal_fov> <!-- Full circle FOV -->
+          <aspect_ratio>-1.0</aspect_ratio> <!-- Negative aspect ratio -->
+        </logical_camera>
+      </sensor>
+    </link>
+    <plugin name="chaos_plugin" filename="libchaos_plugin.so">
+      <header>chaotic_header</header>
+      <diff_pressure>-999999</diff_pressure> <!-- Extreme negative pressure -->
+      <temperature>0</temperature> <!-- Absolute zero temperature -->
+      <extra_param1>unexpected_value</extra_param1> <!-- Random extra parameter -->
+      <extra_param2>
+        <nested>
+          <unpredictable>-273.15</unpredictable>
+        </nested>
+      </extra_param2>
+    </plugin>
+  </model>
+</sdf>

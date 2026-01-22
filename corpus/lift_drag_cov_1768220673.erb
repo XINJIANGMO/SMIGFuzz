@@ -1,0 +1,191 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="lift_drag">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="lift_drag_demo_model">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <pose>0.0 0 0.5 0 0 0</pose>
+        <inertial>
+          <pose>0.0 0.0 0.0 0.0 0.0 0.0</pose>
+          <inertia>
+            <ixx>0</ixx> <!-- Singular Inertia -->
+            <ixy>NaN</ixy> <!-- Invalid Number -->
+            <ixz>0.0</ixz>
+            <iyy>-1e9</iyy> <!-- Negative Inertia -->
+            <iyz>0.0</iyz>
+            <izz>Inf</izz> <!-- Infinite Inertia -->
+          </inertia>
+          <mass>-1.0</mass> <!-- Negative Mass -->
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size> <!-- Zero Size -->
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>-5.0</mu> <!-- Negative Friction -->
+                <mu2>1e308</mu2> <!-- Overflowing Friction -->
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.2 1.0</ambient>
+            <diffuse>.421 0.225 0.0 1.0</diffuse>
+          </material>
+        </visual>
+      </link>
+      <link name="rod_1">
+        <pose>0 0 1.25 0 0 0</pose>
+        <inertial>
+          <pose>0.0 0.0 0 0.0 0.0 0.0</pose>
+          <inertia>
+            <ixx>0.012</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.012</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.0012</izz>
+          </inertia>
+          <mass>0.0001</mass> <!-- Very Small Mass -->
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.02 0.02 0.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.02 0.02 0.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1.0</ambient>
+            <diffuse>.421 0.225 0.0 1.0</diffuse>
+          </material>
+        </visual>
+      </link>
+      <joint name="rod_1_joint" type="revolute">
+        <parent>body</parent>
+        <child>rod_1</child>
+        <pose>0.0 0.0 0.0 0.0 0.0 0.0</pose>
+        <axis>
+          <limit>
+            <lower>-Inf</lower> <!-- Infinite Lower Limit -->
+            <upper>Inf</upper> <!-- Infinite Upper Limit -->
+          </limit>
+          <xyz>0.0 0.0 -1.0</xyz>
+          <dynamics>
+            <damping>-1</damping> <!-- Negative Damping -->
+          </dynamics>
+        </axis>
+        <physics>
+          <ode>
+            <cfm_damping>NaN</cfm_damping> <!-- Invalid CFM Damping -->
+          </ode>
+        </physics>
+      </joint>
+      <plugin
+        filename="gz-sim-joint-state-publisher-system"
+        name="gz::sim::systems::JointStatePublisher"></plugin>
+
+      <plugin
+        filename="gz-sim-lift-drag-system"
+        name="gz::sim::systems::LiftDrag">
+        <a0>1e308</a0> <!-- Overflowing a0 -->
+        <cla>1e-308</cla> <!-- Underflowing cla -->
+        <cda>NaN</cda> <!-- Invalid cda -->
+        <cma>Inf</cma> <!-- Infinite cma -->
+        <cp>0.0 1e308 0</cp> <!-- Overflowing cp -->
+        <area>0.2</area>
+        <air_density>-1.2041</air_density> <!-- Negative Air Density -->
+        <forward>0 0 0</forward> <!-- Zero Vector for Forward -->
+        <upward>0 0 0</upward> <!-- Zero Vector for Upward -->
+        <link_name>blade_1</link_name>
+      </plugin>
+      <plugin
+        filename="gz-sim-apply-joint-force-system"
+        name="gz::sim::systems::ApplyJointForce">
+        <joint_name>rod_1_joint</joint_name>
+      </plugin>
+    </model>
+  </world>
+</sdf>

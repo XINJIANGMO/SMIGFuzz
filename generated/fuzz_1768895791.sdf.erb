@@ -1,0 +1,116 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="cyclone_realm">
+
+    <physics name="chaotic_physics" type="dart">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+
+    <scene>
+      <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+      <background>0.5 0.5 0.5 1</background>
+      <grid>false</grid>
+      <origin_visual>false</origin_visual>
+    </scene>
+
+    <atmosphere type="adiabatic">
+      <temperature><%= nasty_float %></temperature>
+      <temperature_gradient><%= nasty_float %></temperature_gradient>
+      <pressure>1e-9</pressure>
+    </atmosphere>
+
+    <include>
+      <static>false</static>
+      <name>floating_mountain</name>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Floating Mountain</uri>
+    </include>
+
+    <include>
+      <static>true</static>
+      <name>underwater_base</name>
+      <pose>0 0 <%= nasty_float %> 0 0 0</pose>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Underwater Base</uri>
+    </include>
+
+    <light type="spot" name="light_2">
+      <pose>0 0 0 0 0 0</pose>
+      <diffuse>NaN NaN NaN 1</diffuse>
+      <specular>0 0 0 0</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <linear>0.1</linear>
+        <constant>1.0</constant>
+        <quadratic>0.0</quadratic>
+      </attenuation>
+    </light>
+
+    <model name="hovercraft">
+      <pose>0 0 0 0 0 <%= nasty_float %></pose>
+      <static>false</static>
+      <link name='hover_link'>
+        <collision name="c2">
+          <geometry>
+            <cylinder>
+              <radius>0</radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <inertia>
+          <ixx><%= nasty_float %></ixx>
+          <iyy>0</iyy>
+          <izz><%= nasty_float %></izz>
+        </inertia>
+        <mass><%= nasty_float %></mass>
+        <visual name="v2">
+          <transparency>NaN</transparency>
+        </visual>
+      </link>
+    </model>
+
+    <wind>
+      <linear_velocity><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></linear_velocity>
+    </wind>
+
+    <plugin name="gz::sim::systems::UnderwaterEffects" filename="gz-sim-underwater-effects-system.so">
+      <buoyancy>
+        <magnitude>
+          <time_for_rise>-1e9</time_for_rise>
+          <sin>
+            <amplitude_percent>1000</amplitude_percent>
+            <period><%= nasty_float %></period>
+          </sin>
+          <noise type="gaussian">
+            <mean><%= nasty_float %></mean>
+            <stddev><%= nasty_float %></stddev>
+          </noise>
+        </magnitude>
+      </buoyancy>
+    </plugin>
+
+  </world>
+</sdf>

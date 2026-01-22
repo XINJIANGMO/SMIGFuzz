@@ -1,0 +1,96 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="m1">
+    <link name="link1">
+      
+      <!-- Unusual combination of sensors -->
+      <sensor name="gyro_camera_combo" type="gps">
+        <always_on>true</always_on>
+        <update_rate><%= choose(1, 20, 60, nasty_float, r(-100, 1000)) %></update_rate>
+        <visualize>false</visualize>
+        <gps>
+          <noise type="gaussian">
+            <mean>0.0</mean>
+            <stddev>0.1</stddev>
+          </noise>
+        </gps>
+        <camera>
+          <horizontal_fov><%= r(0.1, 4.0) %></horizontal_fov>
+          <image>
+            <width><%= choose(640, 800, 1280, nasty_float, r(-200, 2000)) %></width>
+            <height><%= choose(480, 600, 720, nasty_float, r(-200, 2000)) %></height>
+            <format><%= choose('L8', 'R8G8B8', 'PACK_RGGB8', 'BAYER_RGGB8') %></format>
+          </image>
+        </camera>
+      </sensor>
+
+      <!-- A camera with a repeated rare tag -->
+      <sensor name="camera_with_verbose_lens" type="camera">
+        <update_rate><%= r(0, 60) %></update_rate>
+        <visualize>true</visualize>
+        <always_on>true</always_on>
+        <phase>0.0</phase> <!-- Rarely used tag -->
+        <camera>
+          <horizontal_fov><%= choose(1.0472, 2.0, nasty_float) %></horizontal_fov>
+          <image>
+            <width>1000</width>
+            <height>1000</height>
+            <format>R8G8B8</format>
+          </image>
+          <lens>
+            <projection>
+              <p_fx><%= nasty_float %></p_fx>
+              <p_fy><%= nasty_float %></p_fy>
+              <p_cx><%= nasty_float %></p_cx>
+              <p_cy><%= nasty_float %></p_cy>
+              <tx><%= choose(0, 100, 500, r(-1000, 1000)) %></tx>
+              <ty><%= choose(0, 100, 500, r(-1000, 1000)) %></ty>
+              <skew>0.0</skew>
+            </projection>
+          </lens>
+        </camera>
+      </sensor>
+
+      <!-- Sensor with a complete chaos of values -->
+      <sensor name="particle_camera_null" type="air_pressure">
+        <update_rate><%= choose(0, 10, 20, nasty_float) %></update_rate>
+        <always_on><%= choose('true', 'false') %></always_on>
+        <visualize><%= choose('true', 'false') %></visualize>
+        <air_pressure>
+          <reference_altitude>0</reference_altitude>
+          <noise type="none"/>
+        </air_pressure>
+        <camera>
+          <horizontal_fov><%= nasty_float %></horizontal_fov>
+          <image>
+            <width><%= nasty_float %></width>
+            <height><%= nasty_float %></height>
+            <format>BAYER_RGGB8</format>
+          </image>
+        </camera>
+      </sensor>
+    </link>
+  </model>
+</sdf>

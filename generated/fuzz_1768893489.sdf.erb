@@ -1,0 +1,143 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <real_time_update_rate>1000000</real_time_update_rate> <!-- Extremely high update rate -->
+    </plugin>
+    <plugin
+      filename="gz-sim-level-manager"
+      name="gz::sim::systems::LevelManager"> <!-- Unusual plugin inclusion -->
+      <level>level1</level>
+    </plugin>
+
+    <light type="directional" name="negative_sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 -10 0 0 0</pose> <!-- Negative height -->
+      <diffuse>-1 -1 -1 -1</diffuse> <!-- Negative light intensity -->
+      <specular>-0.5 -0.5 -0.5 -1</specular>
+      <attenuation>
+        <range>-1000</range> <!-- Negative range -->
+        <constant>-0.9</constant> <!-- Negative constants -->
+        <linear>-0.01</linear>
+        <quadratic>-0.001</quadratic>
+      </attenuation>
+      <direction>0.5 -0.1 0.9</direction>
+    </light>
+
+    <model name="anomalous_model">
+      <pose>0 0 0 0 3.14 0</pose> <!-- Inverted orientation -->
+      <link name="unstable_link">
+        <pose>0.0 0.0 0.0 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx>-2.501</ixx> <!-- Negative inertia -->
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-2.501</iyy>
+            <iyz>0</iyz>
+            <izz>-5</izz>
+          </inertia>
+          <mass>-120.0</mass> <!-- Negative mass -->
+        </inertial>
+        <visual name="unstable_visual">
+          <pose>0.0 0.0 0.0 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>-0.5</radius> <!-- Negative size -->
+            </sphere>
+          </geometry>
+        </visual>
+        <collision name="unstable_collision">
+          <pose>0.0 0.0 0.0 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>-0.5</radius> <!-- Negative size -->
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name="floating_joint" type="ball"> <!-- Rare joint type -->
+        <parent>world</parent>
+        <child>unstable_link</child>
+        <axis>
+          <xyz>0 0 0</xyz> <!-- Zero vector -->
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-joint-controller-system"
+        name="gz::sim::systems::JointController">
+        <joint_name>floating_joint</joint_name>
+        <initial_velocity>1000.0</initial_velocity> <!-- Extremely high velocity -->
+      </plugin>
+    </model>
+
+    <model name="static_anomaly">
+      <pose>1 1 1 0 -3.14 0</pose> <!-- Unusual pose -->
+      <link name="static_link">
+        <pose>0.0 0.0 0.0 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx>0.032</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0.032</iyy>
+            <iyz>0</iyz>
+            <izz>0.00012</izz>
+          </inertia>
+          <mass>0.0</mass> <!-- Zero mass -->
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>-0.25</radius> <!-- Negative radius -->
+              <length>-1.0</length> <!-- Negative length -->
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.2 0.8 0.2 1</ambient>
+            <diffuse>0.8 0 0 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>-0.25</radius> <!-- Negative radius -->
+              <length>-1.0</length> <!-- Negative length -->
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name="static_joint" type="fixed">
+        <parent>world</parent>
+        <child>static_link</child>
+      </joint>
+
+      <plugin
+        filename="gz-sim-joint-controller-system"
+        name="gz::sim::systems::JointController">
+        <joint_name>static_joint</joint_name>
+        <use_force_commands>false</use_force_commands>
+        <p_gain>-0.2</p_gain> <!-- Negative gain -->
+        <i_gain>-0.01</i_gain> <!-- Negative gain -->
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

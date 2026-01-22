@@ -1,0 +1,154 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="chaotic_world">
+    <gravity>0 0 0</gravity> <!-- Zero gravity for chaos -->
+    <physics name="weird_physics" type="ode">
+      <real_time_factor>-0.5</real_time_factor> <!-- Negative real time factor -->
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    
+    <model name="mystic_ground">
+      <static>true</static>
+      <link name="odd_link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1 0 1 1</ambient> <!-- Neon purple ground -->
+            <diffuse>1 0 1 1</diffuse>
+            <specular>1 0 1 1</specular>
+            <emissive>0.8 0 0.8 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="bizarre_flying_object">
+      <pose>0 0 5 0 0 0</pose> <!-- Start high above the ground -->
+      <link name="strange_body">
+        <inertial>
+          <pose>0.0 0 0 0.0 0.0 0.0</pose>
+          <inertia>
+            <ixx>0.1</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.1</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.1</izz>
+          </inertia>
+          <mass>-0.5</mass> <!-- Negative mass for chaos -->
+        </inertial>
+        <collision name="collision">
+          <pose>0.0 0 0 0.0 0.0 0.0</pose>
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0.0 0 0 0.0 0.0 0.0</pose>
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0 1 0 1.0</ambient> <!-- Bright green -->
+            <diffuse>0 1 0 1.0</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <joint name="floating_joint" type="universal">
+        <parent>world</parent>
+        <child>strange_body</child>
+        <pose>0.0 0.0 0.0 0.0 0.0 0.0</pose>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-3.14</lower>
+            <upper>3.14</upper>
+          </limit>
+          <dynamics>
+            <damping>-0.1</damping> <!-- Negative damping -->
+          </dynamics>
+        </axis>
+        <axis2>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <lower>-3.14</lower>
+            <upper>3.14</upper>
+          </limit>
+          <dynamics>
+            <damping>0.1</damping>
+          </dynamics>
+        </axis2>
+      </joint>
+
+      <plugin
+        filename="gz-sim-sensor-system"
+        name="gz::sim::systems::Sensor">
+        <sensor name="nonsensical_sensor" type="camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <camera>
+            <horizontal_fov>120.0</horizontal_fov>
+            <image>
+              <width>800</width>
+              <height>600</height>
+              <format>R8G8B8A8</format>
+            </image>
+          </camera>
+        </sensor>
+      </plugin>
+
+      <plugin
+        filename="gz-sim-lift-drag-system"
+        name="gz::sim::systems::LiftDrag">
+        <a0>0.5</a0>
+        <cla>2.500</cla>
+        <cda>10.0</cda>
+        <cma>0.15</cma>
+        <alpha_stall>5.0</alpha_stall>
+        <cla_stall>-0.8</cla_stall>
+        <cda_stall>0.5</cda_stall>
+        <cma_stall>0.1</cma_stall>
+        <cp>0.0 0.0 0</cp>
+        <area>20</area>
+        <air_density>0.001</air_density> <!-- Extremely low air density -->
+        <forward>-1 0 0</forward>
+        <upward>0 1 0</upward>
+        <link_name>strange_body</link_name>
+      </plugin>
+    </model>
+  </world>
+</sdf>

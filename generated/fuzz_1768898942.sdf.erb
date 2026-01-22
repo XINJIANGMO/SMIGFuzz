@@ -1,0 +1,55 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="default">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="example_model">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <pose>inf inf inf inf inf inf</pose>
+        <inertial>
+          <mass>-1.0</mass>
+          <inertia>
+            <ixx>-0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>inf inf inf</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <plugin name="custom_plugin" filename="libCustomPlugin.so">
+        <header>example_header</header>
+        <linear>nan nan nan</linear>
+        <angular>-inf inf nan</angular>
+      </plugin>
+    </model>
+  </world>
+</sdf>

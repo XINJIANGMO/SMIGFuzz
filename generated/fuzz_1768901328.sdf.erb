@@ -1,0 +1,58 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <model name="example_model">
+    <pose>0 0 0 0 0 0</pose>
+    <link name="example_link">
+      <pose>1 0 0 0 0 0</pose>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>-1.0</mu> <!-- Normally, friction coefficients should be non-negative -->
+              <mu2>Inf</mu2> <!-- Infinite friction, physically nonsensical -->
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>-1 -1 -1</size> <!-- Negative size, impossible geometry -->
+          </box>
+        </geometry>
+        <material>
+          <script>
+            <uri>file://media/materials/scripts/gazebo.material</uri>
+            <name>Gazebo/Red</name>
+          </script>
+        </material>
+      </visual>
+      <sensor name="imu_sensor" type="imu">
+        <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Undefined pose -->
+        <imu>
+          <topic>example/imu</topic>
+        </imu>
+      </sensor>
+      <plugin name="example_plugin" filename="libexample_plugin.so">
+        <header>example_header</header>
+        <pose>-0 -0 -0 -0 -0 -0</pose> <!-- Negative zero pose, edge case -->
+      </plugin>
+    </link>
+  </model>
+</sdf>

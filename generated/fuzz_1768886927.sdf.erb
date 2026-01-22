@@ -1,0 +1,127 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<% nasty_float = -> { [0.0, -0.0, 1e-320, 1e308, Float::INFINITY, Float::NAN].sample } %>
+<% choose = ->(*args) { args.sample } %>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="thruster">
+
+    <physics name="fast" type="none">
+      <!-- Zero to run as fast as possible -->
+      <real_time_factor><%= nasty_float[] %></real_time_factor>
+    </physics>
+
+    <!-- prevent sinking -->
+    <gravity><%= choose.call(0, -1e308, Float::INFINITY, Float::NAN) %> <%= choose.call(0, -1e308, Float::INFINITY, Float::NAN) %> <%= choose.call(0, -1e308, Float::INFINITY, Float::NAN) %></gravity>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows><%= choose.call(true, false) %></cast_shadows>
+      <pose>0 0 <%= nasty_float[] %> 0 0 0</pose>
+      <diffuse><%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %></diffuse>
+      <specular><%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %></specular>
+      <attenuation>
+        <range><%= nasty_float[] %></range>
+        <constant><%= choose.call(-1e308, 1e5, Float::INFINITY, 0.0, Float::NAN) %></constant>
+        <linear><%= choose.call(-1e308, Float::INFINITY, 0.0, Float::NAN) %></linear>
+        <quadratic><%= choose.call(-1e308, Float::INFINITY, 0.0, Float::NAN) %></quadratic>
+      </attenuation>
+      <direction><%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %></direction>
+    </light>
+
+    <model name="sub">
+
+      <link name="body">
+        <pose>0 0 0   <%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %></pose>
+        <inertial>
+          <mass><%= choose.call(-100, Float::INFINITY, Float::NAN) %></mass>
+          <inertia>
+            <ixx><%= choose.call(-33.89, Float::INFINITY, Float::NAN) %></ixx>
+            <ixy><%= choose.call(-33.89, Float::INFINITY, Float::NAN) %></ixy>
+            <ixz><%= choose.call(-33.89, Float::INFINITY, Float::NAN) %></ixz>
+            <iyy><%= choose.call(-33.89, Float::INFINITY, Float::NAN) %></iyy>
+            <iyz><%= choose.call(-33.89, Float::INFINITY, Float::NAN) %></iyz>
+            <izz><%= choose.call(-1.125, Float::INFINITY, Float::NAN) %></izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <length><%= choose.call(-2, Float::INFINITY, Float::NAN) %></length>
+              <radius><%= choose.call(-0.15, Float::INFINITY, Float::NAN) %></radius>
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+
+      <link name="propeller">
+        <pose>-1.05 0 0 0 0 0</pose>
+        <inertial>
+          <mass><%= choose.call(-0.1, Float::INFINITY, Float::NAN) %></mass>
+          <inertia>
+            <ixx><%= choose.call(-0.000354167, Float::INFINITY, Float::NAN) %></ixx>
+            <ixy><%= choose.call(-0.000354167, Float::INFINITY, Float::NAN) %></ixy>
+            <ixz><%= choose.call(-0.000354167, Float::INFINITY, Float::NAN) %></ixz>
+            <iyy><%= choose.call(-0.000021667, Float::INFINITY, Float::NAN) %></iyy>
+            <iyz><%= choose.call(-0.000021667, Float::INFINITY, Float::NAN) %></iyz>
+            <izz><%= choose.call(-0.000334167, Float::INFINITY, Float::NAN) %></izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size><%= choose.call(-0.01, Float::INFINITY, Float::NAN) %> <%= choose.call(-0.25, Float::INFINITY, Float::NAN) %> <%= choose.call(-0.05, Float::INFINITY, Float::NAN) %></size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="propeller_joint" type="revolute">
+        <parent>body</parent>
+        <child>propeller</child>
+        <axis>
+          <xyz><%= nasty_float[] %> <%= nasty_float[] %> <%= nasty_float[] %></xyz>
+          <limit>
+            <lower><%= choose.call(-1e+320, Float::INFINITY, Float::NAN) %></lower>
+            <upper><%= choose.call(1e+320, Float::INFINITY, Float::NAN) %></upper>
+            <effort><%= choose.call(1e308, Float::INFINITY, Float::NAN) %></effort>
+            <velocity><%= choose.call(1e308, Float::INFINITY, Float::NAN) %></velocity>
+          </limit>
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-thruster-system"
+        name="gz::sim::systems::Thruster">
+        <namespace>custom</namespace>
+        <joint_name>propeller_joint</joint_name>
+        <thrust_coefficient><%= choose.call(-0.005, Float::INFINITY, Float::NAN) %></thrust_coefficient>
+        <fluid_density><%= choose.call(-950, Float::INFINITY, Float::NAN) %></fluid_density>
+        <propeller_diameter><%= choose.call(-0.25, Float::INFINITY, Float::NAN) %></propeller_diameter>
+        <velocity_control><%= choose.call(false, true) %></velocity_control>
+        <max_thrust_cmd><%= choose.call(-300, Float::INFINITY, Float::NAN) %></max_thrust_cmd>
+        <min_thrust_cmd><%= choose.call(-300, Float::INFINITY, Float::NAN) %></min_thrust_cmd>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

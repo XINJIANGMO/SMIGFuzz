@@ -1,0 +1,30 @@
+<sdf version="1.6">
+  <world name="example_world">
+    <model name="example_model">
+      <static>true</static>
+      <link name="example_link">
+        <collision name="example_collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="example_visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <plugin name="example_slip_compliance_plugin" filename="libSlipCompliancePlugin.so">
+        <header>example_header</header>
+        <entity>example_entity</entity>
+        <slip_compliance_lateral>0.01</slip_compliance_lateral>
+        <slip_compliance_longitudinal>0.01</slip_compliance_longitudinal>
+      </plugin>
+    </model>
+    <gravity>0 0 -9.81</gravity>
+  </world>
+</sdf>

@@ -1,0 +1,83 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="extreme_physics" type="simbody">
+      <real_time_factor>-1</real_time_factor>
+    </physics>
+
+    <gz:policies>
+      <include_server_config_plugins>true</include_server_config_plugins>
+    </gz:policies>
+    <plugin
+      filename="gz-sim-air-speed-system"
+      name="gz::sim::systems::AirSpeed">
+      <extra_parameter>unexpected_value</extra_parameter>
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+      <broadcast_rate>-1000</broadcast_rate>
+    </plugin>
+    <plugin
+      filename="gz-sim-collision-detector-system"
+      name="gz::sim::systems::CollisionDetector">
+      <collision_tolerance>-0.001</collision_tolerance>
+    </plugin>
+
+    <model name="paradoxical_model">
+      <static>false</static>
+      <pose>0 0 0 0 -3.14 3.14</pose>
+      <link name="mystery_link">
+        <pose>1e6 1e6 1e6 0 0 0</pose>
+        <inertial>
+          <mass>-10</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <iyy>0</iyy>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <collision name="ethereal_collision">
+          <geometry>
+            <sphere>
+              <radius>-0.5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="invisible_visual">
+          <geometry>
+            <cylinder>
+              <radius>1e6</radius>
+              <length>-1e6</length>
+            </cylinder>
+          </geometry>
+        </visual>
+        <sensor name="bizarre_sensor" type="gps">
+          <always_on>true</always_on>
+          <update_rate>-500</update_rate>
+          <visualize>false</visualize>
+          <gps>
+            <position_sensing>true</position_sensing>
+            <noise type="none">
+              <mean>0</mean>
+              <stddev>0</stddev>
+            </noise>
+          </gps>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,111 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion `assert(mSoftCollShape == nullptr);`, we need to focus on ensuring that a collision shape is created for a soft body. This scenario can occur if we introduce elements that force the simulation to create soft body dynamics. Given that the original seed focuses on sensors and cameras, let's integrate a soft body element by modifying the XML to include a soft body with parameters that may violate the assertion.
+
+Here's a modified version of the SDF with a soft body:
+
+```xml
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="m1">
+    <link name="link1">
+      <sensor name="camera_without_projection_tag" type="depth">
+        <update_rate>10</update_rate>
+        <gz_frame_id>base_camera</gz_frame_id>
+        <topic>/camera1/image</topic>
+        <camera>
+          <horizontal_fov>1.0472</horizontal_fov>
+          <image>
+            <width>1000</width>
+            <height>1000</height>
+          </image>
+        </camera>
+      </sensor>
+      <sensor name="camera_with_projection_tag" type="depth">
+        <update_rate>10</update_rate>
+        <gz_frame_id>base_camera</gz_frame_id>
+        <topic>/camera2/image</topic>
+        <camera>
+          <horizontal_fov>1.0472</horizontal_fov>
+          <image>
+            <width>1000</width>
+            <height>1000</height>
+          </image>
+          <lens>
+            <projection>
+              <p_fx>866.23</p_fx>
+              <p_fy>866.23</p_fy>
+              <p_cx>500</p_cx>
+              <p_cy>500</p_cy>
+              <tx>300</tx>
+              <ty>200</ty>
+            </projection>
+          </lens>
+        </camera>
+      </sensor>
+      <sensor name="camera_with_diff_projection_tag" type="depth">
+        <update_rate>10</update_rate>
+        <gz_frame_id>base_camera</gz_frame_id>
+        <topic>/camera3/image</topic>
+        <camera>
+          <horizontal_fov>1.0472</horizontal_fov>
+          <image>
+            <width>1000</width>
+            <height>1000</height>
+          </image>
+          <clip>
+            <near>0.1</near>
+            <far>100</far>
+          </clip>
+          <lens>
+            <projection>
+              <p_fx>900</p_fx>
+              <p_fy>900</p_fy>
+              <p_cx>501</p_cx>
+              <p_cy>501</p_cy>
+              <tx>0</tx>
+              <ty>0</ty>
+            </projection>
+          </lens>
+        </camera>
+      </sensor>
+      <!-- Introduce a soft body element -->
+      <soft_body name="soft_body1">
+        <mass>
+          <total>1.0</total> <!-- Total mass of the soft body -->
+        </mass>
+        <volume>
+          <box>
+            <size>1 1 1</size> <!-- Volume size for the soft body -->
+          </box>
+        </volume>
+        <damping_coefficient>0.1</damping_coefficient>
+        <collision>
+          <!-- Force creation of a soft collision shape -->
+          <soft_mesh>
+            <resolution>10 10 10</resolution>
+          </soft_mesh>
+        </collision>
+      </soft_body>
+    </link>
+  </model>
+</sdf>
+```
+
+### Explanation of Mutation:
+- **Soft Body Introduction**: Added a `<soft_body>` element to the original link to force the scenario where a soft collision shape might be created.
+- **Collision Shape for Soft Body**: Introduced a `<soft_mesh>` under `<collision>` to stimulate the creation of a collision shape for the soft body, which should trigger the assertion.
+- **Mass and Volume Parameters**: Provided typical values to ensure the soft body is defined correctly and is part of the simulation dynamics.
+
+This mutation attempts to create conditions where the assertion `assert(mSoftCollShape == nullptr);` fails due to the presence of a collision configuration for a soft body. Make sure any XML validation errors from previous attempts are fixed with this valid structure.

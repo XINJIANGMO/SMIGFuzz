@@ -1,0 +1,69 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.6">
+  <world name="world">
+    <physics type="dart">
+      <gravity>0 0 0</gravity>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    <model name="edge_case_model">
+      <static>true</static>
+      <link name="link0">
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>0.0001</ixx>
+            <iyy>0.0001</iyy>
+            <izz>0.0001</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <link name="link1">
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>nasty_float</ixx>
+            <iyy>nasty_float</iyy>
+            <izz>nasty_float</izz>
+            <ixy>nasty_float</ixy>
+            <ixz>nasty_float</ixz>
+            <iyz>nasty_float</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="joint0" type="revolute">
+        <parent>link0</parent>
+        <child>link1</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+            <effort>1e16</effort>
+            <velocity>-1e16</velocity>
+          </limit>
+          <dynamics>
+            <damping>0</damping>
+            <friction>0</friction>
+          </dynamics>
+        </axis>
+      </joint>
+    </model>
+  </world>
+</sdf>

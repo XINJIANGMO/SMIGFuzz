@@ -1,0 +1,39 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+   <world name="world_test">
+
+      <actor name="actor_test">
+         <pose>1 1 0 0 0 0</pose>
+
+         <animation name="walking">
+            <!-- Intentionally left blank, testing missing animation data -->
+         </animation>
+
+         <!-- Injecting a large number of duplicate animations to stress test -->
+         <% for i in (1..10000) do %>
+         <animation name="walk_cycle_<%= i %>">
+            <scale><%= choose(0, -1, 1e9) %></scale> <!-- Extreme scale values -->
+         </animation>
+         <% end %>
+
+         <!-- Adding a problematic physics parameter -->
+         <skin>
+            <mass><%= choose(0, -1, 1e308, 1e-308, 'NaN', 'Inf') %></mass> <!-- Mass extremes -->
+         </skin>
+
+      </actor>
+
+   </world>
+</sdf>

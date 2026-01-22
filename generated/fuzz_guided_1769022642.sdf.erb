@@ -1,0 +1,112 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion failure, we need to mutate the SDF/ERB content to create conditions that affect the `_lcp->findex[5]` value. The assertion checks that this value is `-1`. A potential cause for this value not being `-1` might be related to the model's physics configurations, particularly those that affect constraints like joints or collision parameters.
+
+Let's modify the seed as follows:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="magnetometer_sensor">
+    <magnetic_field>0.94 0.76 -0.12</magnetic_field>
+    <physics name="extreme_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>0</real_time_factor>
+      <max_contacts>1</max_contacts>
+      <gravity>1000 1000 1000</gravity>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-magnetometer-system"
+      name="gz::sim::systems::Magnetometer">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0.1 0.1</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0.1 0.1</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="magnetometer_model">
+      <pose>4 0 3.0 0 0.0 3.14</pose>
+      <link name="link">
+        <pose>0.05 0.05 0.05 0 0 1.570796327</pose>
+        <inertial>
+          <mass>-1e-5</mass>
+          <inertia>
+            <ixx>-1e-5</ixx>
+            <iyy>-1e-5</iyy>
+            <izz>-1e-5</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>-1e-5 -1e-5 -1e-5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>-1e-5 -1e-5 -1e-5</size>
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="magnetometer_sensor" type="magnetometer">
+          <always_on>1</always_on>
+          <update_rate>10</update_rate>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Modifications:
+1. **Gravity**: Set to extreme values to affect physical constraints.
+2. **Mass and Inertia**: Negated values likely affect the joint constraints causing `_lcp->findex[5]` to change.
+3. **Collision Geometry**: Negative sizes, which might affect how constraints are set.
+4. **Reduced `size` of the plane**: To modify contact and constraint resolution probabilities.
+
+These mutations aim to create conditions that cause a drastic change in constraints computation, potentially violating the `_lcp->findex[5] == -1` assertion.

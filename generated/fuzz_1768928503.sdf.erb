@@ -1,0 +1,100 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_blimp_world">
+
+    <physics name="chaotic_physics" type="ode">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>0</real_time_factor>
+      <gravity>10 10 10</gravity>
+      <magnetic_field>1 0 0</magnetic_field>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <force>1000 1000 1000</force>
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+      <corruption_level>-10</corruption_level>
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+      <broadcast_frequency>0</broadcast_frequency>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density>-10</uniform_fluid_density>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-temperature-system"
+      name="gz::sim::systems::TemperatureControl">
+      <temperature>-273.15</temperature>
+      <fluctuation>1000</fluctuation>
+    </plugin>
+
+    <light type="spot" name="moonlight">
+      <cast_shadows>false</cast_shadows>
+      <pose>100 100 100 0 0 0</pose>
+      <diffuse>0 0 1 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <attenuation>
+        <range>0.1</range>
+        <constant>100</constant>
+        <linear>10</linear>
+        <quadratic>1</quadratic>
+      </attenuation>
+      <direction>0.5 -0.1 1.0</direction>
+    </light>
+
+    <model name="unrealistic_ground">
+      <static>false</static>
+      <link name="floating_link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>1 0 0</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>1 0 0</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+            <specular>0 0 1 1</specular>
+          </material>
+          <transparency>-1</transparency>
+        </visual>
+      </link>
+    </model>
+    <include>
+      <uri>
+        https://fuel.gazebosim.org/1.0/hkotze/models/inverted_airship
+      </uri>
+    </include>
+  </world>
+</sdf>

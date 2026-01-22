@@ -1,0 +1,106 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="buoyancy_poisoned">
+
+    <physics name="chaotic_physics" type="ignored">
+      <max_step_size>0.00001</max_step_size>
+      <real_time_factor>-10</real_time_factor> <!-- Negative real time factor -->
+      <gravity>10 0 -9.81</gravity> <!-- Unusual gravity pulling sideways -->
+    </physics>
+    
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <max_contacts>-100</max_contacts> <!-- Negative max contacts -->
+    </plugin>
+    
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density>-999</default_density> <!-- Negative density -->
+        <density_change>
+          <above_depth>-100</above_depth> <!-- Negative depth -->
+          <density>999999</density> <!-- Extremely high density -->
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+    
+    <light type="directional" name="exploding_sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 100 0 0 0</pose> <!-- Extreme height -->
+      <diffuse>10 10 10 10</diffuse> <!-- Extreme intensity -->
+      <specular>10 10 10 10</specular>
+      <attenuation>
+        <range>-1000</range> <!-- Negative range -->
+        <constant>-0.9</constant> <!-- Negative constant -->
+        <linear>-0.01</linear> <!-- Negative linear -->
+        <quadratic>-0.001</quadratic> <!-- Negative quadratic -->
+      </attenuation>
+      <direction>0.5 -0.1 0.9</direction> <!-- Reversed direction -->
+    </light>
+    
+    <model name='anti_submarine'>
+      <pose>0 0 0 0 0 3.14159</pose> <!-- Upside down -->
+      <link name='body'>
+        <inertial>
+          <mass>-1000</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>-86.28907821859966</ixx> <!-- Negative inertia -->
+            <ixy>100</ixy> <!-- Unusually high cross-inertia -->
+            <ixz>100</ixz>
+            <iyy>-86.28907821859966</iyy>
+            <iyz>100</iyz>
+            <izz>-5.026548245743671</izz>
+          </inertia>
+        </inertial>
+
+        <collision name='body_collision'>
+          <pose>0 0 0.08 0 0 0</pose>
+          <geometry>
+            <box>0 0 0</box> <!-- Zero size box -->
+          </geometry>
+        </collision>
+
+        <visual name='body_visual'>
+          <geometry>
+            <box>
+              <size>0 0 0</size> <!-- Zero size box -->
+            </box>
+          </geometry>
+        </visual>
+
+        <sensor name="super_sensor" type="logical_camera">
+          <always_on>true</always_on>
+          <visualize>true</visualize>
+          <update_rate>-5</update_rate> <!-- Negative update rate -->
+          <pose>0 0 1 0 0 0</pose> <!-- Sensor pose -->
+          <camera>
+            <horizontal_fov>3.14</horizontal_fov> <!-- Large FOV -->
+            <image>
+              <width>0</width> <!-- Zero width -->
+              <height>0</height> <!-- Zero height -->
+              <format>R8G8B8A8</format>
+            </image>
+            <clip>
+              <near>0.0</near>
+              <far>-10.0</far> <!-- Negative far clip -->
+            </clip>
+          </camera>
+        </sensor>
+        
+      </link>
+    </model>
+  </world>
+</sdf>

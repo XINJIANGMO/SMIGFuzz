@@ -1,0 +1,80 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="chaos_model">
+    <link name="chaotic_link">
+      <sensor name="camera_with_bizarre_intrinsics" type="depth">
+        <update_rate>-100</update_rate> <!-- Negative update rate -->
+        <frame_id>base_camera</frame_id>
+        <topic>/bizarre_camera/image</topic>
+        <camera>
+          <horizontal_fov>0</horizontal_fov> <!-- Zero FOV -->
+          <image>
+            <noise> <!-- Unusual noise tag -->
+              <type>gaussian</type>
+              <mean>0</mean>
+              <stddev>0.1</stddev>
+            </noise>
+            <width>1</width> <!-- Extremely low resolution -->
+            <height>1</height>
+          </image>
+          <clip>
+            <near>-1</near> <!-- Negative near clip -->
+            <far>-100</far> <!-- Negative far clip -->
+          </clip>
+          <lens>
+            <intrinsics>
+              <fx>-500</fx> <!-- Negative focal length -->
+              <fy>-500</fy> <!-- Negative focal length -->
+              <cx>-250</cx> <!-- Negative principal point -->
+              <cy>-250</cy> <!-- Negative principal point -->
+              <s>NaN</s> <!-- Nonsensical skew -->
+            </intrinsics>
+            <distortion> <!-- Rarely used distortion parameters -->
+              <k1>2</k1>
+              <k2>-2</k2>
+              <k3>0.5</k3>
+              <p1>1</p1>
+              <p2>-1</p2>
+            </distortion>
+          </lens>
+        </camera>
+      </sensor>
+      <sensor name="chaos_sensor" type="rfid"> <!-- Unusual sensor type -->
+        <update_rate>1000</update_rate>
+        <visualize>true</visualize>
+        <topic>/rfid_data</topic>
+        <rfid>
+          <antenna>
+            <gain>1000</gain> <!-- Excessive gain -->
+            <read_zone> <!-- Excessive read zone -->
+              <min>0</min>
+              <max>10000</max>
+            </read_zone>
+          </antenna>
+        </rfid>
+      </sensor>
+    </link>
+    <link name="mysterious_link"> <!-- Unnecessary additional link -->
+      <sensor name="sound_sensor" type="contact"> <!-- Unusual combination -->
+        <update_rate>50</update_rate>
+        <contact>
+          <collision> <!-- Collision with unspecified parameters -->
+            <collision_name>collide_it_all</collision_name>
+          </collision>
+        </contact>
+      </sensor>
+    </link>
+  </model>
+</sdf>

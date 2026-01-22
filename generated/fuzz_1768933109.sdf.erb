@@ -1,0 +1,221 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+# Helper functions for generating extreme values
+def choose(arr)
+  arr[rand(arr.size)]
+end
+
+def nasty_float()
+  [0.0, -0.0, 1e-320, 1e308, Float::INFINITY].sample
+end
+
+def r()
+  "#{rand() * 2 - 1}"
+end
+
+# Generate the poisoned SDF
+sdf_poisoned = <<~SDF
+  <?xml version="1.0" ?>
+  <sdf version='1.7'>
+    <world name='sonoma'>
+      <scene>
+        <grid>false</grid>
+      </scene>
+      <plugin
+        filename="gz-sim-physics-system"
+        name="gz::sim::systems::Physics">
+      </plugin>
+      <plugin
+        filename="gz-sim-sensors-system"
+        name="gz::sim::systems::Sensors">
+        <render_engine>ogre2</render_engine>
+      </plugin>
+      <plugin
+        filename="gz-sim-user-commands-system"
+        name="gz::sim::systems::UserCommands">
+      </plugin>
+      <plugin
+        filename="gz-sim-scene-broadcaster-system"
+        name="gz::sim::systems::SceneBroadcaster">
+      </plugin>
+
+      <gui fullscreen="0">
+
+        <!-- 3D scene -->
+        <plugin filename="GzScene3D" name="3D View">
+          <gz-gui>
+            <title>3D View</title>
+            <property type="bool" key="showTitleBar">false</property>
+            <property type="string" key="state">docked</property>
+          </gz-gui>
+
+          <engine>ogre2</engine>
+          <scene>scene</scene>
+          <ambient_light>#{r()} #{r()} #{r()}</ambient_light> <!-- Random negative ambient light -->
+          <background_color>#{nasty_float()} #{nasty_float()} #{nasty_float()}</background_color> <!-- Impossible values for background color -->
+          <camera_follow>
+            <target>prius_hybrid</target>
+            <p_gain>0.5</p_gain>
+            <offset>0.5 5 2</offset>
+          </camera_follow>
+        </plugin>
+
+        <!-- World control -->
+        <plugin filename="WorldControl" name="World control">
+          <gz-gui>
+            <title>World control</title>
+            <property type="bool" key="showTitleBar">false</property>
+            <property type="bool" key="resizable">false</property>
+            <property type="double" key="height">72</property>
+            <property type="double" key="width">121</property>
+            <property type="double" key="z">1</property>
+
+            <property type="string" key="state">floating</property>
+            <anchors target="3D View">
+              <line own="left" target="left"/>
+              <line own="bottom" target="bottom"/>
+            </anchors>
+          </gz-gui>
+
+          <play_pause>true</play_pause>
+          <step>true</step>
+          <start_paused>true</start_paused>
+
+        </plugin>
+
+        <!-- World statistics -->
+        <plugin filename="WorldStats" name="World stats">
+          <gz-gui>
+            <title>World stats</title>
+            <property type="bool" key="showTitleBar">false</property>
+            <property type="bool" key="resizable">false</property>
+            <property type="double" key="height">110</property>
+            <property type="double" key="width">290</property>
+            <property type="double" key="z">1</property>
+
+            <property type="string" key="state">floating</property>
+            <anchors target="3D View">
+              <line own="right" target="right"/>
+              <line own="bottom" target="bottom"/>
+            </anchors>
+          </gz-gui>
+
+          <sim_time>true</sim_time>
+          <real_time>true</real_time>
+          <real_time_factor>true</real_time_factor>
+          <iterations>true</iterations>
+        </plugin>
+
+        <plugin filename="ImageDisplay" name="dis">
+          <gz-gui>
+            <property key="state" type="string">docked</property>
+          </gz-gui>
+          <topic>front_camera</topic>
+        </plugin>
+
+        <plugin filename="Teleop" name="Teleop">
+          <gz-gui>
+            <property type="string" key="state">docked</property>
+          </gz-gui>
+          <topic>/cmd_vel</topic>
+        </plugin>
+      </gui>
+      <include>
+        <uri>https://fuel.gzrobotics.org/1.0/openrobotics/models/Sonoma Raceway</uri>
+      </include>
+
+      <model name="prius_hybrid">
+          <pose>278.08 -134.22 2.86 0.02 0 0.97</pose>
+          <link name="chassis">
+              <inertial>
+                  <mass>-1326.0</mass> <!-- Negative mass -->
+                  <pose>0 -0.266 0.48 0 0 0</pose>
+                  <inertia>
+                      <ixx>-2581.13354740</ixx> <!-- Negative inertia -->
+                      <ixy>0.0</ixy>
+                      <iyy>-591.30846112</iyy> <!-- Negative inertia -->
+                      <ixz>0.0</ixz>
+                      <iyz>0.0</iyz>
+                      <izz>-2681.95008628</izz> <!-- Negative inertia -->
+                  </inertia>
+              </inertial>
+              <collision name="chassis">
+                  <pose>0.0 0.05 0.625 0 0 0</pose>
+                  <geometry>
+                      <box>
+                          <size>-1.7526 -2.1 -0.95</size> <!-- Negative dimensions -->
+                      </box>
+                  </geometry>
+              </collision>
+          </link>
+
+          <link name="front_left_wheel">
+              <pose>0.76 -1.41 0.3 0 0 0</pose>
+              <inertial>
+                  <mass>11</mass>
+                  <inertia>
+                      <ixx>0.58631238</ixx>
+                      <ixy>0.0</ixy>
+                      <iyy>0.33552910</iyy>
+                      <ixz>0.0</ixz>
+                      <iyz>0.0</iyz>
+                      <izz>0.33552910</izz>
+                  </inertia>
+              </inertial>
+              <collision name="collision">
+                  <geometry>
+                      <sphere>
+                          <radius>#{nasty_float()}</radius> <!-- Impossible radius -->
+                      </sphere>
+                  </geometry>
+                  <surface>
+                      <friction>
+                        <ode>
+                          <mu>#{nasty_float()}</mu> <!-- Impossible friction value -->
+                          <mu2>#{nasty_float()}</mu2> <!-- Impossible friction value -->
+                          <slip1>#{nasty_float()}</slip1> <!-- Impossible slip -->
+                          <slip2>#{nasty_float()}</slip2> <!-- Impossible slip -->
+                        </ode>
+                      </friction>
+                      <contact>
+                          <ode>
+                              <min_depth>#{nasty_float()}</min_depth> <!-- Impossible depth -->
+                              <kp>#{nasty_float()}</kp> <!-- Impossible stiffness -->
+                          </ode>
+                      </contact>
+                  </surface>
+              </collision>
+          </link>
+
+          <joint name='front_left_wheel_joint' type='revolute'>
+            <parent>front_left_wheel_steering_link</parent>
+            <child>front_left_wheel</child>
+            <axis>
+              <xyz>1 0 0</xyz>
+              <limit>
+                <lower>#{nasty_float()}</lower> <!-- Impossible limit -->
+                <upper>#{nasty_float()}</upper> <!-- Impossible limit -->
+              </limit>
+              <dynamics>
+                <friction>#{nasty_float()}</friction> <!-- Impossible friction -->
+              </dynamics>
+            </axis>
+          </joint>
+      </model>
+    </world>
+  </sdf>
+SDF
+
+sdf_poisoned
+%>

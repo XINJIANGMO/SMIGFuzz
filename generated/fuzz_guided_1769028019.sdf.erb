@@ -1,0 +1,91 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+Sure, let's mutate the SDF ERB to ensure the assertion fails due to `myWorld` being `nullptr`. One strategy is to manipulate the configuration to make the file unreadable or the world setup invalid. Here’s a modified ERB template:
+
+```xml
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # Define extreme floats to break parsing
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="invalid_world">
+    <physics name="invalid_physics" type="ode">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-altimeter-system"
+      name="gz::sim::systems::Altimeter">
+    </plugin>
+
+    <model name="invalid_model">
+      <static>true</static>
+      <link name="invalid_link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="altimeter_sensor" type="altimeter">
+          <always_on>1</always_on>
+          <update_rate>30</update_rate>
+          <visualize>true</visualize>
+        </sensor>
+      </link>
+
+      <plugin
+        filename="gz-sim-kinetic-energy-monitor-system"
+        name="gz::sim::systems::KineticEnergyMonitor">
+        <link_name>invalid_link</link_name>
+        <kinetic_energy_threshold><%= nasty_float %></kinetic_energy_threshold>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Key Changes:
+- **Invalid World Name**: The model and link names are changed to "invalid" to indicate potential parsing issues.
+- **Extreme Numerical Values**: The `nasty_float` method now applies to key physical parameters, such as mass, inertia, size, and step size, which could cause the initialization to fail due to invalid values like `NaN` or `Infinity`.
+- **Simplified Structure**: Removed unnecessary elements to concentrate the assertion-triggering changes.
+
+With these mutations, this SDF should cause the `readWorld` function to return `nullptr`, triggering the target assertion.

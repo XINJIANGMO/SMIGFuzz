@@ -1,0 +1,94 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.6">
+  <world name="default">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>1e-10</ixx>
+            <iyy>1e-10</iyy>
+            <izz>1e-10</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>0</mu>
+                <mu2>0</mu2>
+              </ode>
+            </friction>
+            <bounce>
+              <restitution_coefficient>1</restitution_coefficient>
+              <threshold>0</threshold>
+            </bounce>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Red</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+      <joint name="weld_joint" type="fixed">
+        <parent>world</parent>
+        <child>link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <dynamics>
+            <damping>1e10</damping>
+          </dynamics>
+        </axis>
+      </joint>
+    </model>
+    <physics type="ode">
+      <gravity>0 0 1e10</gravity>
+    </physics>
+  </world>
+</sdf>
+```
+
+### Explanation
+
+1. **Inertia Values**: Set to very small values (`1e-10`) to simulate a highly unstable physical configuration.
+
+2. **Friction and Bounce**: Set `mu` and `mu2` to zero to remove any friction, and `restitution_coefficient` to 1 to make collisions fully elastic, which could cause instability.
+
+3. **Gravity**: Set to an extremely high value (`1e10`) in the positive direction. This should force extreme accelerations and might affect the LCP calculations.
+
+4. **Joint**: Added a fixed joint named `weld_joint` with an extreme damping value (`1e10`). The assertion you're targeting seems related to joint constraints, so aggressive damping might help.
+
+These changes maintain a valid SDF structure but introduce extreme physical configurations that could violate the welded joint constraints and lead to an assertion failure.

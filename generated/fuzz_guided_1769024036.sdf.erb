@@ -1,0 +1,186 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To target the assertion at `dart/dart/constraint/weld_joint_constraint.cpp` and specifically DART_ASSERT(_lcp->w[4] == 0.0), we need to focus on triggering a scenario that results in `_lcp->w[4]` taking a non-zero value. This can be done by manipulating joint configurations to produce extreme joint constraint forces or displacements.
+
+Here's a modified ERB template with more extreme values to produce such a scenario:
+
+```xml
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="track_drive">
+
+    <physics name="extreme_physics" type="ignored">
+      <max_step_size>1e-308</max_step_size>
+      <real_time_factor>1e308</real_time_factor>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 1e9 0 0 0</pose>
+      <diffuse>NaN NaN NaN NaN</diffuse>
+      <specular>NaN NaN NaN NaN</specular>
+      <attenuation>
+        <range>Inf</range>
+        <constant>0</constant>
+        <linear>-1e9</linear>
+        <quadratic>-1e9</quadratic>
+      </attenuation>
+      <direction>Inf Inf Inf</direction>
+    </light>
+
+    <model name="vehicle_blue">
+      <pose frame=''>0 2 0.071917 0 0 0</pose>
+      <link name='base_link'>
+          <pose frame=''>0 0 0 0 -0 0</pose>
+          <inertial>
+              <pose frame=''>-0.122 0 0.118 0 -0 0</pose>
+              <mass>1e-9</mass>
+              <inertia>
+                  <ixx>Inf</ixx>
+                  <ixy>0</ixy>
+                  <ixz>0</ixz>
+                  <iyy>Inf</iyy>
+                  <iyz>0</iyz>
+                  <izz>Inf</izz>
+              </inertia>
+          </inertial>
+          <collision name='base_link_collision'>
+              <pose frame=''>-0.122 0 0.118 0 -0 0</pose>
+              <geometry>
+                  <box>
+                      <size>0 0 0</size>
+                  </box>
+              </geometry>
+          </collision>
+          <visual name='base_link_visual'>
+              <pose frame=''>-0.122 0 0.118 0 -0 0</pose>
+              <geometry>
+                  <box>
+                      <size>0 0 0</size>
+                  </box>
+              </geometry>
+              <material>
+                <ambient>Inf 0 0 1</ambient>
+                <diffuse>Inf 0 0 1</diffuse>
+                <specular>Inf 0 0 1</specular>
+              </material>
+          </visual>
+          <self_collide>1</self_collide>
+          <gravity>0</gravity>
+          <kinematic>1</kinematic>
+
+          <sensor name="imu_sensor" type="imu">
+            <always_on>1</always_on>
+            <update_rate>1e9</update_rate>
+          </sensor>
+      </link>
+
+      <link name='left_track'>
+          <pose frame=''>1e9 1e9 1e9 1e9 -1e9 1e9</pose>
+          <inertial>
+              <mass>-9999.9</mass>
+              <inertia>
+                  <ixx>-1.0e9</ixx>
+                  <ixy>-1.0e9</ixy>
+                  <ixz>-1.0e9</ixz>
+                  <iyy>-1.0e9</iyy>
+                  <iyz>-1.0e9</iyz>
+                  <izz>-1.0e9</izz>
+              </inertia>
+          </inertial>
+          <collision name='left_track_collision'>
+              <pose frame=''>0 0 0.01855 1.5707963267948966 -0 1.5707963267948966</pose>
+              <geometry>
+                  <box>
+                      <size>1e9 1e9 1e9</size>
+                  </box>
+              </geometry>
+          </collision>
+      </link>
+      <joint name='left_track_j' type='fixed'>
+          <child>left_track</child>
+          <parent>base_link</parent>
+      </joint>
+
+      <link name='left_track_wheel1'>
+          <pose frame=''>1e9 1e9 1e9 1e9 -1e9 1e9</pose>
+          <inertial>
+              <mass>1e-9</mass>
+              <inertia>
+                  <ixx>Inf</ixx>
+                  <ixy>Inf</ixy>
+                  <ixz>Inf</ixz>
+                  <iyy>Inf</iyy>
+                  <iyz>Inf</iyz>
+                  <izz>Inf</izz>
+              </inertia>
+          </inertial>
+          <collision name='left_track_wheel1_collision'>
+              <pose frame=''>0 0 0 1.5707963267948966 -0 0</pose>
+              <geometry>
+                  <cylinder>
+                      <length>1e9</length>
+                      <radius>1e9</radius>
+                  </cylinder>
+              </geometry>
+          </collision>
+          <visual name='left_track_wheel1_visual'>
+              <pose frame=''>0 0 0 1.5707963267948966 -0 0</pose>
+              <geometry>
+                  <cylinder>
+                      <length>1e9</length>
+                      <radius>1e9</radius>
+                  </cylinder>
+              </geometry>
+          </visual>
+      </link>
+      <joint name='left_track_wheel1_j' type='revolute'>
+          <child>left_track_wheel1</child>
+          <parent>left_track</parent>
+          <axis>
+              <xyz>1 0 1e9</xyz>
+              <limit>
+                  <lower>-1e9</lower>
+                  <upper>1e9</upper>
+              </limit>
+          </axis>
+      </joint>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Explanation:
+1. **Joint Configurations**: Set extreme values for joint poses and limit values (`-1e9` and `1e9`) to potentially perturb the constraint forces. These might affect the `_lcp->w` array.
+2. **Mass and Inertia**: Use extremely small and negative mass, plus extreme inertia values (`Inf`, `-1.0e9`) to result in computational instability.
+3. **Pose and Geometry**: Apply extreme poses and geometries (`1e9`, `-1e9`) to further disrupt the physics calculations.
+
+The idea is to create numerical inconsistencies that could influence `_lcp->w[4]` and cause it to diverge from `0.0`. Keep in mind, hitting the assertion depends on how these values interact with the motion equations within the constraints setup.

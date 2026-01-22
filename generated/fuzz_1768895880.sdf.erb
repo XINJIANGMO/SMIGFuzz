@@ -1,0 +1,81 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+    <% def deep_model(n)
+         if n <= 0
+           return ""
+         else
+           return "<model name=\"chaos_model_#{n}\">" + deep_model(n - 1) + "</model>"
+         end
+       end %>
+    <%= deep_model(choose(50, 150)) %> <!-- Random extreme model nesting -->
+
+    <plugin filename="ChaosPlugin"
+            name="chaos_plugin::ChaosPlugin">
+      <mass><%= nasty_float %></mass>
+      <inertia>
+        <ixx><%= nasty_float %></ixx>
+        <iyy><%= nasty_float %></iyy>
+        <izz><%= nasty_float %></izz>
+      </inertia>
+      <friction><%= nasty_float %></friction>
+      <damping><%= nasty_float %></damping>
+    </plugin>
+    <sensor type="depth" name="unusual_sensor"> <!-- Rarely combined sensor -->
+      <always_on>true</always_on>
+      <update_rate><%= r(0.1, 1000.0) %></update_rate>
+      <plugin filename="SampleSystem" name="sample_system::SampleSensor"/> <!-- Unusual sensor plugin -->
+    </sensor>
+    <plugin filename="UselessPlugin"
+            name="useless_plugin::UselessPlugin">
+      <geometry>
+        <sphere>
+          <radius><%= nasty_float %></radius>
+        </sphere>
+      </geometry>
+      <% for i in (1..500) %> <!-- Reduce number of links for chaos -->
+        <link name="link_<%= i %>">
+          <collision name="collision_<%= i %>">
+            <geometry>
+              <cylinder>
+                <radius><%= r(0.1, 5.0) %></radius>
+                <length><%= r(0.1, 20.0) %></length>
+              </cylinder>
+            </geometry>
+          </collision>
+        </link>
+      <% end %>
+      <!-- Asynchronous joint -->
+      <joint name="asynchronous_joint" type="prismatic">
+        <parent>link_500</parent>
+        <child>link_10</child>
+      </joint>
+    </plugin>
+    <include uri="recursive_include.erb" /> <!-- Recursive include loop -->
+    <include uri="random_external.erb" /> <!-- External include file -->
+  </world>
+</sdf>

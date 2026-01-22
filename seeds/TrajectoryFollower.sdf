@@ -1,0 +1,39 @@
+<sdf version="1.6">
+  <model name="example_model">
+    <static>false</static>
+    <link name="base_link">
+      <pose>0 0 0 0 0 0</pose>
+      <velocity>0 0 0 0 0 0</velocity>
+      <acceleration>0 0 0 0 0 0</acceleration>
+      <inertial>
+        <mass>1.0</mass>
+        <inertia>
+          <ixx>0.1</ixx>
+          <iyy>0.1</iyy>
+          <izz>0.1</izz>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyz>0.0</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <plugin name="example_plugin" filename="libexample_plugin.so">
+      <header>Example Header</header>
+      <data>true</data>
+    </plugin>
+  </model>
+</sdf>

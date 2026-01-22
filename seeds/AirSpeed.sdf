@@ -1,0 +1,34 @@
+<sdf version="1.6">
+  <model name="example_model">
+    <static>false</static>
+    <link name="link">
+      <inertial>
+        <mass>1.0</mass>
+        <inertia>
+          <ixx>0.01</ixx>
+          <iyy>0.01</iyy>
+          <izz>0.01</izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <plugin name="example_plugin" filename="libexample_plugin.so">
+      <header>example_header</header>
+      <diff_pressure>101325</diff_pressure>
+      <temperature>298.15</temperature>
+    </plugin>
+  </model>
+</sdf>

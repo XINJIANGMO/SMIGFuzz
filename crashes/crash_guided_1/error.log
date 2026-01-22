@@ -1,0 +1,53 @@
+Reason: Exit Code 134 (Assertion Failure)
+
+Targeted Assertion:
+File: ./dart/dart/constraint/contact_constraint.cpp
+Line: 382
+Code: DART_ASSERT(info->w[0] == 0.0);
+
+Logs:
+
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (0,0): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (1,1): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (2,2): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:149][0m [Inertia::setMoment] Passing in an invalid moment of inertia matrix. Results might not by physically accurate or meaningful.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (0,0): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (1,1): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (2,2): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:149][0m [Inertia::setMoment] Passing in an invalid moment of inertia matrix. Results might not by physically accurate or meaningful.
+gz sim -r -s --iterations 2000 generated/fuzz_guided_1768975589.sdf: ./dart/dynamics/detail/GenericJoint.hpp:1778: void dart::dynamics::GenericJoint<ConfigSpaceT>::addChildArtInertiaToDynamic(Eigen::Matrix6d&, const Eigen::Matrix6d&) [with ConfigSpaceT = dart::math::RealVectorSpace<1>; Eigen::Matrix6d = Eigen::Matrix<double, 6, 6>]: Assertion `!math::isNan(PI)' failed.
+Stack trace (most recent call last):
+#31   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7172eaa57b39, in rb_vm_exec
+#30   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7172eaa545db, in 
+#29   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7172eaa500fe, in 
+#28   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7172eaa4d8ef, in 
+#27   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7172ea2a7b13, in 
+#26   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7172eaa163bb, in rb_nogvl
+#25   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7172ea2a743b, in 
+#24   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7172ea37a0bd, in ffi_call
+#23   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7172ea3773ee, in 
+#22   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7172ea37ab15, in 
+#21   Object "/home/momo/w_s/install/lib/libgz-sim9-gz.so.9.5.0", at 0x7172e69bba03, in runServer
+#20   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7172e302d337, in gz::sim::v9::Server::Run(bool, unsigned long, bool)
+#19   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7172e309a728, in 
+#18   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7172e30d4d3b, in gz::sim::v9::SimulationRunner::Run(unsigned long)
+#17   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7172e30d5d3d, in gz::sim::v9::SimulationRunner::Step(gz::sim::v9::UpdateInfo const&)
+#16   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7172e30d21fe, in gz::sim::v9::SimulationRunner::UpdateSystems()
+#15   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7172ccf4d907, in 
+#14   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7172ccf6cab1, in 
+#13   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7172cd03377c, in 
+#12   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x7172bb26084d, in 
+#11   Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba5a9646, in dart::simulation::World::step(bool)
+#10   Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba50a66d, in dart::dynamics::Skeleton::computeForwardDynamics()
+#9    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba3ffce8, in dart::dynamics::BodyNode::updateBiasForce(Eigen::Matrix<double, 3, 1, 0, 3, 1> const&, double)
+#8    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba3f9f9c, in dart::dynamics::BodyNode::getArticulatedInertiaImplicit() const
+#7    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba50a0a1, in dart::dynamics::Skeleton::updateArticulatedInertia(unsigned long) const
+#6    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba3fee8f, in dart::dynamics::BodyNode::updateArtInertia(double) const
+#5    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7172ba4d5fa4, in 
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7172ea43b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7172ea42881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7172ea4288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7172ea44527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7172ea49eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 1719374 1000)
+Aborted (core dumped)

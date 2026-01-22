@@ -1,0 +1,91 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+# Helper methods to randomize values
+def choose(*args)
+  args[rand(args.size)]
+end
+
+def nasty_float
+  (rand() * 20 - 10).round(5).to_s
+end
+
+def r
+  rand(1000).to_s
+end
+%><?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="ground_testbed">
+    <gravity><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></gravity>
+    <physics name="chaos_physics" type="<%= choose('ode', 'bullet', 'simbody', 'dart') %>">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <real_time_update_rate><%= nasty_float %></real_time_update_rate>
+    </physics>
+    <!-- Random noise plugin with unusual configuration -->
+    <plugin
+      filename="gz-sim-noise-system"
+      name="gz::sim::systems::Noise">
+      <noise_type><%= choose('gaussian', 'uniform', 'salt_and_pepper') %></noise_type>
+      <amplitude><%= nasty_float %></amplitude>
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine><%= choose('ogre2', 'ogre', 'optix') %></render_engine>
+    </plugin>
+    <model name="gravity_wave_emitter">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <static>false</static>
+      <link name="emitter_link">
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+      <self_collide>true</self_collide>
+    </model>
+    <light type="<%= choose('point', 'directional', 'spot') %>" name="chaos_light">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+      <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+      <attenuation>
+        <range><%= r %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></direction>
+    </light>
+    <include>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <uri>https://fuel.gazebosim.org/1.0/proque/models/kth_freeflyer</uri>
+    </include>
+  </world>
+</sdf>

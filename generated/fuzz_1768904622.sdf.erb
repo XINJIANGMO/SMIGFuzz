@@ -1,0 +1,147 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="chaotic_world">
+    <physics name="fast" type="ignored">
+      <real_time_factor>1000</real_time_factor>
+    </physics>
+    <model name="ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 1 0</normal>
+              <size>5000 5000</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 1 0</normal>
+              <size>5000 5000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 1.0 1</ambient>
+            <diffuse>0.5 0.5 1.0 1</diffuse>
+            <specular>0.5 0.5 1.0 1</specular>
+            <emissive>1.0 0.5 0.5 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="spotlight" name="chaos_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>3 3 20 0 1 0</pose>
+      <diffuse>0.2 0.2 0.2 1</diffuse>
+      <specular>0.6 0.6 0.6 1</specular>
+      <attenuation>
+        <range>10</range>
+        <constant>0.5</constant>
+        <linear>1.0</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+      <direction>1 0 0</direction>
+    </light>
+
+    <model name="scale">
+      <pose>5 5 0.02 1 1 1</pose>
+      <link name="base">
+        <inertial>
+          <mass>-1.0</mass>
+          <inertia>
+            <ixx>0.0</ixx>
+            <iyy>0.0</iyy>
+            <izz>0.0</izz>
+          </inertia>
+        </inertial>
+        <visual name="v1">
+          <geometry>
+            <cylinder>
+              <radius>2</radius>
+              <length>0.04</length>
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+      <link name="sensor_plate">
+        <pose relative_to="base">0 0 0.03 1 1 1</pose>
+        <inertial>
+          <mass>0.0</mass>
+          <inertia>
+            <ixx>1.0</ixx>
+            <iyy>1.0</iyy>
+            <izz>1.0</izz>
+          </inertia>
+        </inertial>
+        <visual name="v1">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.01</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1.0 0.0 0.0 1</ambient>
+            <diffuse>1.0 0.0 0.0 1</diffuse>
+            <specular>1.0 0.0 0.0 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <joint name="sensor_joint" type="floating">
+        <parent>base</parent>
+        <child>sensor_plate</child>
+      </joint>
+    </model>
+
+    <model name="weight">
+      <pose>0 0 10 1 1 1</pose>
+      <link name="base">
+        <inertial>
+          <mass>10000</mass>
+        </inertial>
+        <visual name="v1">
+          <geometry>
+            <sphere>
+              <radius>10</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1.0 1.0 0.0 1</ambient>
+            <diffuse>1.0 1.0 0.0 1</diffuse>
+            <specular>1.0 1.0 0.0 1</specular>
+          </material>
+        </visual>
+        <collision name="c1">
+          <geometry>
+            <sphere>
+              <radius>10</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <sensor type="contact" name="contact_sensor">
+      <always_on>true</always_on>
+      <update_rate>0.01</update_rate>
+      <contact>
+        <collision>ground_plane::link::collision</collision>
+      </contact>
+    </sensor>
+
+  </world>
+</sdf>

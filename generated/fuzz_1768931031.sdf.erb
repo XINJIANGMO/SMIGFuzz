@@ -1,0 +1,320 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="particle_emitters">
+
+    <physics name="1ms" type="ode">
+      <max_step_size>-1e308</max_step_size> <!-- Impossible negative step size -->
+      <real_time_factor>NaN</real_time_factor> <!-- Not a Number factor -->
+    </physics>
+
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-particle-emitter-system"
+      name="gz::sim::systems::ParticleEmitter">
+    </plugin>
+
+    <gui fullscreen="0">
+      <plugin filename="ImageDisplay" name="Image Display">
+        <gz-gui>
+          <title>RGB camera</title>
+          <property key="state" type="string">floating</property>
+          <property type="double" key="width">Inf</property> <!-- Infinite width -->
+          <property type="double" key="height">NaN</property> <!-- Not a Number height -->
+        </gz-gui>
+        <topic>camera</topic>
+        <topic_picker>false</topic_picker>
+      </plugin>
+      <plugin filename="ImageDisplay" name="Image Display 2">
+        <gz-gui>
+          <title>Depth camera</title>
+          <property key="state" type="string">floating</property>
+          <property type="double" key="width">-0.0</property> <!-- Negative zero width -->
+          <property type="double" key="height">1e308</property> <!-- Extremely large height -->
+          <property type="double" key="x">-Inf</property> <!-- Negative infinite x -->
+        </gz-gui>
+        <topic>depth_camera</topic>
+        <topic_picker>false</topic_picker>
+      </plugin>
+      <plugin filename="ImageDisplay" name="Image Display 3">
+        <gz-gui>
+          <title>RGBD: image</title>
+          <property key="state" type="string">floating</property>
+          <property type="double" key="width">NaN</property> <!-- Not a Number width -->
+          <property type="double" key="height">Inf</property> <!-- Infinite height -->
+          <property type="double" key="y">-Inf</property> <!-- Negative infinite y -->
+        </gz-gui>
+        <topic>rgbd_camera/image</topic>
+        <topic_picker>false</topic_picker>
+      </plugin>
+      <plugin filename="ImageDisplay" name="Image Display 4">
+        <gz-gui>
+          <title>RGBD: depth</title>
+          <property key="state" type="string">floating</property>
+          <property type="double" key="width">0.0</property> <!-- Zero width -->
+          <property type="double" key="height">-0.0</property> <!-- Negative zero height -->
+          <property type="double" key="x">Inf</property> <!-- Infinite x -->
+          <property type="double" key="y">NaN</property> <!-- Not a Number y -->
+        </gz-gui>
+        <topic>rgbd_camera/depth_image</topic>
+        <topic_picker>false</topic_picker>
+      </plugin>
+      <plugin filename="ImageDisplay" name="Image Display 5">
+        <gz-gui>
+          <title>Thermal camera</title>
+          <property key="state" type="string">floating</property>
+          <property type="double" key="width">-1e308</property> <!-- Extremely large negative width -->
+          <property type="double" key="height">1e308</property> <!-- Extremely large height -->
+          <property type="double" key="x">NaN</property> <!-- Not a Number x -->
+          <property type="double" key="y">-1e308</property> <!-- Extremely large negative y -->
+        </gz-gui>
+        <topic>thermal_camera</topic>
+        <topic_picker>false</topic_picker>
+      </plugin>
+
+      <plugin filename="VisualizeLidar" name="Visualize Lidar">
+      </plugin>
+
+    </gui>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>Inf -Inf NaN 0 0 0</pose> <!-- Impossible pose -->
+      <diffuse>NaN NaN NaN NaN</diffuse> <!-- Not a Number diffuse -->
+      <specular>Inf Inf Inf NaN</specular> <!-- Impossible specular -->
+      <attenuation>
+        <range>-1e308</range> <!-- Extremely large negative range -->
+        <constant>Inf</constant> <!-- Infinite constant -->
+        <linear>NaN</linear> <!-- Not a Number linear -->
+        <quadratic>-Inf</quadratic> <!-- Negative infinite quadratic -->
+      </attenuation>
+      <direction>NaN NaN NaN</direction> <!-- Impossible direction -->
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal> <!-- Impossible normal -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal> <!-- Impossible normal -->
+              <size>Inf Inf</size> <!-- Infinite size -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN NaN</ambient> <!-- Not a Number ambient -->
+            <diffuse>Inf Inf Inf NaN</diffuse> <!-- Impossible diffuse -->
+            <specular>-Inf -Inf -Inf NaN</specular> <!-- Negative infinite specular -->
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/fog generator</uri>
+    </include>
+
+    <model name="camera_with_lidar">
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Impossible pose -->
+      <link name="link">
+        <pose>Inf -Inf NaN 0 0 0</pose> <!-- Impossible pose -->
+        <inertial>
+          <mass>-1e308</mass> <!-- Negative extremely large mass -->
+          <inertia>
+            <ixx>-Inf</ixx> <!-- Negative infinite inertia -->
+            <iyy>NaN</iyy> <!-- Not a Number inertia -->
+            <izz>Inf</izz> <!-- Infinite inertia -->
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Impossible size -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>Inf -Inf NaN</size> <!-- Impossible size -->
+            </box>
+          </geometry>
+        </visual>
+
+        <sensor name="camera" type="camera">
+          <camera>
+            <horizontal_fov>NaN</horizontal_fov> <!-- Not a Number FOV -->
+            <image>
+              <width>Inf</width> <!-- Infinite width -->
+              <height>-0.0</height> <!-- Negative zero height -->
+            </image>
+            <clip>
+              <near>NaN</near> <!-- Not a Number near -->
+              <far>Inf</far> <!-- Infinite far -->
+            </clip>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>NaN</update_rate> <!-- Not a Number update rate -->
+          <visualize>true</visualize>
+          <topic>camera</topic>
+        </sensor>
+
+        <sensor name="depth_camera1" type="depth_camera">
+          <update_rate>Inf</update_rate> <!-- Infinite update rate -->
+          <topic>depth_camera</topic>
+          <camera>
+            <horizontal_fov>-Inf</horizontal_fov> <!-- Negative infinite FOV -->
+            <image>
+              <width>NaN</width> <!-- Not a Number width -->
+              <height>Inf</height> <!-- Infinite height -->
+              <format>R_FLOAT32</format>
+            </image>
+            <clip>
+              <near>-Inf</near> <!-- Negative infinite near -->
+              <far>NaN</far> <!-- Not a Number far -->
+            </clip>
+          </camera>
+        </sensor>
+
+        <sensor name='gpu_lidar' type='gpu_lidar'>
+          <topic>lidar</topic>
+          <update_rate>-0.0</update_rate> <!-- Negative zero update rate -->
+          <ray>
+            <scan>
+              <horizontal>
+                <samples>NaN</samples> <!-- Not a Number samples -->
+                <resolution>-Inf</resolution> <!-- Negative infinite resolution -->
+                <min_angle>NaN</min_angle> <!-- Not a Number min angle -->
+                <max_angle>Inf</max_angle> <!-- Infinite max angle -->
+              </horizontal>
+              <vertical>
+                <samples>NaN</samples> <!-- Not a Number samples -->
+                <resolution>-Inf</resolution> <!-- Negative infinite resolution -->
+                <min_angle>-Inf</min_angle> <!-- Negative infinite min angle -->
+                <max_angle>NaN</max_angle> <!-- Not a Number max angle -->
+              </vertical>
+            </scan>
+            <range>
+              <min>NaN</min> <!-- Not a Number minimum range -->
+              <max>-Inf</max> <!-- Negative infinite maximum range -->
+              <resolution>NaN</resolution> <!-- Not a Number resolution -->
+            </range>
+          </ray>
+          <always_on>1</always_on>
+          <visualize>true</visualize>
+        </sensor>
+      </link>
+
+      <static>true</static>
+    </model>
+
+    <model name="rgbd_camera">
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Impossible pose -->
+      <static>true</static>
+      <link name="link">
+        <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Impossible pose -->
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>-Inf Inf NaN</size> <!-- Impossible size -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Impossible size -->
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="rgbd_camera" type="rgbd_camera">
+          <camera>
+            <horizontal_fov>NaN</horizontal_fov> <!-- Not a Number FOV -->
+            <image>
+              <width>Inf</width> <!-- Infinite width -->
+              <height>-Inf</height> <!-- Negative infinite height -->
+            </image>
+            <clip>
+              <near>NaN</near> <!-- Not a Number near -->
+              <far>-Inf</far> <!-- Negative infinite far -->
+            </clip>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>NaN</update_rate> <!-- Not a Number update rate -->
+          <visualize>true</visualize>
+          <topic>rgbd_camera</topic>
+        </sensor>
+      </link>
+      <static>true</static>
+    </model>
+
+    <model name="thermal_camera">
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Impossible pose -->
+      <static>true</static>
+      <link name="link">
+        <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Impossible pose -->
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>Inf -Inf NaN</size> <!-- Impossible size -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Impossible size -->
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="thermal_camera" type="thermal_camera">
+          <camera>
+            <horizontal_fov>-Inf</horizontal_fov> <!-- Negative infinite FOV -->
+            <image>
+              <width>NaN</width> <!-- Not a Number width -->
+              <height>Inf</height> <!-- Infinite height -->
+            </image>
+            <clip>
+              <near>-Inf</near> <!-- Negative infinite near -->
+              <far>NaN</far> <!-- Not a Number far -->
+            </clip>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>-0.0</update_rate> <!-- Negative zero update rate -->
+          <visualize>true</visualize>
+          <topic>thermal_camera</topic>
+        </sensor>
+      </link>
+    </model>
+
+    <include>
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Impossible pose -->
+      <name>rescue_randy</name>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Rescue Randy</uri>
+    </include>
+
+  </world>
+</sdf>

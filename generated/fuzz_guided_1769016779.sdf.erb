@@ -1,0 +1,56 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="extreme_case">
+    <link name="link1">
+      <collision name="collision1">
+        <geometry>
+          <sphere>
+            <radius>0</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>0</mass>
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+    <plugin name="softbody_plugin" filename="libgazebo_softbody_node.so">
+      <soft_body>
+        <node>
+          <mass>-1</mass>
+          <stiffness>
+            <vertex>-1</vertex>
+            <edge>-1</edge>
+            <damping>-1</damping>
+          </stiffness>
+        </node>
+      </soft_body>
+    </plugin>
+  </model>
+</sdf>
+```
+
+In this template:
+- The `radius` of the `sphere` is set to `0` to create a degenerate collision shape.
+- The `mass` of the `link` is deliberately set to `0`, and all inertia components are set to `0` to push the physics engine into an edge case.
+- The soft body plugin attempts to configure a soft body node with negative mass and stiffness values, which are extremely invalid and should ensure `_softBodyNode` is never correctly initialized, thus triggering the assertion.

@@ -1,0 +1,154 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+    <physics name="strange_physics" type="world">
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <max_step_size><%= nasty_float %></max_step_size>
+    </physics>
+    <plugin
+      filename="gz-sim-time-warp-system"
+      name="gz::sim::systems::TimeWarp">
+      <warp_factor><%= nasty_float %></warp_factor>
+    </plugin>
+    <plugin
+      filename="gz-sim-dark-matter-system"
+      name="gz::sim::systems::DarkMatter">
+    </plugin>
+
+    <model name="impossible_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal><%= choose("0 0 0", "NaN NaN NaN", "Inf Inf Inf") %></normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal><%= choose("0 0 0", "NaN NaN NaN", "Inf Inf Inf") %></normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="chaotic_rotor_machine">
+      <pose><%= choose("0 0 0 0 0 0", "Inf Inf Inf NaN NaN NaN") %></pose>
+      <link name="base_link">
+        <pose><%= nasty_float %> 0.0 0.0 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <visual name="base_visual">
+          <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </visual>
+        <collision name="base_collision">
+          <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+      <link name="rotor">
+        <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0.0 0 0</pose>
+        <inertial>
+          <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <ellipsoid>
+              <radii><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></radii>
+            </ellipsoid>
+          </geometry>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <mesh>
+              <uri>file://nonexistent.dae</uri>
+              <scale><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></scale>
+            </mesh>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name="j3" type="universal">
+        <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+        <parent>base_link</parent>
+        <child>rotor</child>
+        <axis>
+          <xyz><%= choose("1 0 0", "NaN NaN NaN", "Inf Inf Inf") %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-gravity-inverter-system"
+        name="gz::sim::systems::GravityInverter">
+        <joint_name>j3</joint_name>
+        <invert><%= choose("true", "false") %></invert>
+        <initial_position><%= nasty_float %></initial_position>
+      </plugin>
+    </model>
+  </world>
+</sdf>

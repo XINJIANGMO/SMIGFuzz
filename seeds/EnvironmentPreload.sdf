@@ -1,0 +1,67 @@
+<sdf version="1.8">
+  <world name="example_world">
+    <plugin name="example_plugin" filename="libexample.so">
+      <path>/example/path</path>
+      <time>2023-10-01T12:00:00Z</time>
+      <static_time>false</static_time>
+      <x>1.0</x>
+      <y>2.0</y>
+      <z>3.0</z>
+      <units>DEGREES</units>
+      <coordinate_type>GLOBAL</coordinate_type>
+    </plugin>
+    <model name="example_model">
+      <static>false</static>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.1</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <attenuation>
+        <range>1000.0</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.5 -1</direction>
+    </light>
+    <gravity>0 0 -9.8</gravity>
+    <atmosphere type="adiabatic"/>
+    <magnetic_field>
+      <x>0.0</x>
+      <y>0.0</y>
+      <z>0.0</z>
+    </magnetic_field>
+  </world>
+</sdf>

@@ -1,0 +1,159 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.9">
+  <world name="chaotic_harmonic">
+
+    <gui fullscreen="1">
+      <!-- Random Rare Plugins -->
+      <plugin filename="RandomNoise" name="Random Noise Plugin">
+        <gz-gui>
+          <property type="string" key="state">floating</property>
+          <property type="double" key="intensity">1000</property>
+          <property type="color" key="color">255,0,0</property>
+        </gz-gui>
+        <noise_level>high</noise_level>
+      </plugin>
+
+      <plugin filename="TimeWarp" name="Time Warp">
+        <gz-gui>
+          <property type="bool" key="enabled">true</property>
+          <property type="double" key="factor">-10</property>
+        </gz-gui>
+        <warp_factor>-5.0</warp_factor>
+      </plugin>
+    </gui>
+
+    <physics name="random_physics" type="dart">
+      <ode>
+        <solver>
+          <type>world</type>
+        </solver>
+      </ode>
+      <max_step_size>0.1</max_step_size>
+      <real_time_factor>0.1</real_time_factor>
+      <gravity>-0.01 0 0.01</gravity>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics">
+      <override>true</override>
+    </plugin>
+
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre1</render_engine>
+    </plugin>
+
+    <scene>
+      <ambient>0 0 0</ambient>
+      <background>0.1 0.1 0.1</background>
+      <grid>true</grid>
+      <sky>
+        <clouds>
+          <speed>-100</speed>
+        </clouds>
+      </sky>
+    </scene>
+
+    <light type="spot" name="chaos_light">
+      <pose>1 0 20 0 0 0</pose>
+      <diffuse>10 0 0 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>5000</range>
+        <linear>0.0001</linear>
+        <constant>0.5</constant>
+        <quadratic>0.0001</quadratic>
+      </attenuation>
+      <direction>1 0 0</direction>
+    </light>
+
+    <model name="chaos_model">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="chaos_link">
+        <inertial>
+          <mass>-100</mass>
+          <inertia>
+            <ixx>-1</ixx>
+            <iyy>-1</iyy>
+            <izz>-1</izz>
+          </inertia>
+        </inertial>
+        <collision name="chaos_collision">
+          <geometry>
+            <cylinder>
+              <radius>5</radius>
+              <length>0.1</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="chaos_visual">
+          <geometry>
+            <cylinder>
+              <radius>5</radius>
+              <length>0.1</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0 0 1 1</ambient>
+            <diffuse>0 0 1 1</diffuse>
+            <specular>0 0 1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Extreme Scale Include -->
+    <include>
+      <name>Gigantic Object</name>
+      <uri>https://fuel.simsim.org/1.0/OpenRobotics/models/Gigantic Object</uri>
+      <pose>0 0 0 0 0 0</pose>
+      <scale>1000 1000 1000</scale>
+    </include>
+
+    <!-- Inverted Gravity Model -->
+    <model name="inverted_gravity_sphere">
+      <pose>0 0 10 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.5</mass>
+          <inertia>
+            <ixx>0.001</ixx>
+            <iyy>0.001</iyy>
+            <izz>0.001</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <specular>1 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

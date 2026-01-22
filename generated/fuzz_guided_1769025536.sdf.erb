@@ -1,0 +1,97 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <model name="planar_joint_model">
+    <static>false</static>
+    <link name="base_link">
+      <inertial>
+        <mass>1e-30</mass>
+        <inertia>
+          <ixx>-1e-30</ixx>
+          <iyy>1e30</iyy>
+          <izz>1e30</izz>
+          <ixy>1e30</ixy>
+          <ixz>-1e30</ixz>
+          <iyz>1e30</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1e-308 1e308 1e-308</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1e308 1e-308 1e308</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <joint name="planar_joint" type="planar">
+      <parent>base_link</parent>
+      <child>base_link</child>
+      <axis1>
+        <xyz>1e-30 NaN Inf</xyz>
+        <limit>
+          <lower>-1e-30</lower>
+          <upper>1e-30</upper>
+        </limit>
+      </axis1>
+      <axis2>
+        <xyz>NaN Inf NaN</xyz>
+        <limit>
+          <lower>-Inf</lower>
+          <upper>Inf</upper>
+        </limit>
+      </axis2>
+      <axis3>
+        <xyz>1 -1 1</xyz>
+        <limit>
+          <lower>-1e-30</lower>
+          <upper>1e-30</upper>
+        </limit>
+      </axis3>
+    </joint>
+    <plugin name="wind_plugin" filename="libWindPlugin.so">
+      <header>
+        <stamp>
+          <sec>1e9</sec>
+          <nsec>1e9</nsec>
+        </stamp>
+        <frame_id>world</frame_id>
+      </header>
+      <linear_velocity>
+        <x>-1e308</x>
+        <y>1e308</y>
+        <z>-NaN</z>
+      </linear_velocity>
+      <enable_wind>false</enable_wind>
+    </plugin>
+  </model>
+</sdf>

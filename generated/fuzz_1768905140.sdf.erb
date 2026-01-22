@@ -1,0 +1,85 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="chaos_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="chaotic_model">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="strange_link">
+        <inertial>
+          <mass>-5.0</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>0.0</ixx>
+            <ixy>-0.1</ixy> <!-- Negative inertia -->
+            <ixz>0.1</ixz>
+            <iyy>0.0</iyy>
+            <iyz>0.2</iyz>
+            <izz>0.0</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>10</radius>
+              <length>-3</length> <!-- Negative length -->
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>1000</radius> <!-- Unusually large radius -->
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1.5 -0.3 2.0 1</ambient> <!-- Values out of 0-1 range -->
+            <diffuse>1.0 1.0 1.0 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+        <sensor name="random_sensor" type="camera"> <!-- Unusual sensor for a simple model -->
+          <always_on>1</always_on>
+          <update_rate>0.5</update_rate>
+          <camera>
+            <horizontal_fov>6.28</horizontal_fov> <!-- Larger than 2*pi -->
+            <image>
+              <width>1920</width>
+              <height>1080</height>
+              <format>R8G8B8A8</format>
+            </image>
+            <clip>
+              <near>-0.1</near> <!-- Negative clipping plane -->
+              <far>1000</far>
+            </clip>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+    <light type="directional" name="bizarre_light">
+      <cast_shadows>false</cast_shadows>
+      <diffuse>10 10 10 10</diffuse> <!-- Abnormally high values -->
+      <specular>0.9 0.9 0.9 1</specular>
+      <direction>1 0 0</direction>
+    </light>
+    <plugin name="mystery_plugin" filename="libMysteryPlugin.so">
+      <param name="strange_header" type="Header">Unusual Header</param>
+      <param name="data" type="string">Surprise!</param>
+      <param name="random_value" type="double">9.81</param>
+    </plugin>
+  </world>
+</sdf>

@@ -1,0 +1,138 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<!--
+  Lethal Configurations with Odd Combinations and Rare Attributes
+-->
+<sdf version="1.6">
+  <world name="chaotic_grid">
+    <physics name="negative_gravity" type="custom">
+      <max_step_size>-0.001</max_step_size> <!-- Lethal: Negative step size -->
+      <real_time_factor>10.0</real_time_factor> <!-- Unusually high factor -->
+      <gravity>0 0 9.81</gravity> <!-- Positive gravity for chaos -->
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <update_rate>10000</update_rate> <!-- Extreme update rate -->
+    </plugin>
+    <plugin
+      filename="gz-sim-contact-system"
+      name="gz::sim::systems::Contact">
+      <contact_surface_tension>1000.0</contact_surface_tension> <!-- Rare parameter -->
+    </plugin>
+    <plugin
+      filename="gz-sim-sensor-system"
+      name="gz::sim::systems::Sensor">
+      <sensor_noise>extreme</sensor_noise> <!-- Non-standard noise level -->
+    </plugin>
+
+    <gui fullscreen="1">
+      <!-- 3D scene with unusual engine -->
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title>3D View</title>
+          <property type="bool" key="showTitleBar">true</property>
+          <property type="string" key="state">maximized</property>
+        </gz-gui>
+
+        <engine>ogre1</engine> <!-- Non-standard engine choice -->
+        <scene>chaotic_scene</scene>
+        <ambient_light>1.0 1.0 1.0</ambient_light> <!-- Blinding light -->
+        <background_color>0.0 0.0 0.0</background_color> <!-- Total darkness -->
+        <camera_pose>-100 0 100 0 3.14 0</camera_pose> <!-- Extreme camera position -->
+      </plugin>
+
+      <plugin filename="GzSceneManager" name="Advanced Scene Manager">
+        <gz-gui>
+          <property key="resizable" type="bool">true</property>
+          <property key="width" type="double">10</property>
+          <property key="height" type="double">10</property>
+          <property key="state" type="string">fullscreen</property>
+          <property key="showTitleBar" type="bool">true</property>
+        </gz-gui>
+      </plugin>
+      <!-- World control with peculiar settings -->
+      <plugin filename="WorldControl" name="World control">
+        <gz-gui>
+          <title>World control</title>
+          <property type="bool" key="showTitleBar">true</property>
+          <property type="bool" key="resizable">true</property>
+          <property type="double" key="height">720</property>
+          <property type="double" key="z">100</property>
+
+          <property type="string" key="state">docked</property>
+          <anchors target="3D View">
+            <line own="right" target="right"/>
+            <line own="top" target="top"/>
+          </anchors>
+        </gz-gui>
+
+        <play_pause>false</play_pause> <!-- Inverted control behavior -->
+        <step>false</step>
+        <start_paused>false</start_paused>
+        <use_event>false</use_event>
+
+      </plugin>
+
+      <!-- Grid Config with extreme values -->
+      <plugin filename="GridConfig" name="Grid config advanced">
+        <gz-gui>
+          <title>Grid Config Extreme</title>
+        </gz-gui>
+      </plugin>
+    </gui>
+
+    <light type="point" name="blinding_sun">
+      <cast_shadows>false</cast_shadows> <!-- No shadows for point light -->
+      <pose>50 50 50 0 0 0</pose> <!-- High-intensity position -->
+      <diffuse>10.0 10.0 10.0 1</diffuse> <!-- Extremely bright -->
+      <specular>0.0 0.0 0.0 1</specular> <!-- No specular reflection -->
+      <attenuation>
+        <range>1</range> <!-- Minimal range -->
+        <constant>1.0</constant>
+        <linear>0.0</linear>
+        <quadratic>0.0</quadratic>
+      </attenuation>
+      <direction>1 0 0</direction> <!-- Point light with a direction -->
+    </light>
+
+    <model name="inverted_plane">
+      <static>false</static> <!-- Dynamic ground for instability -->
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 -1</normal> <!-- Inverted plane -->
+              <size>1000 1000</size> <!-- Expanded size -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 -1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1.0 0.0 0.0 1</ambient> <!-- Aggressive red color -->
+            <diffuse>1.0 0.0 0.0 1</diffuse>
+            <specular>1.0 0.0 0.0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

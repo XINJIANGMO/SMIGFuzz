@@ -1,0 +1,122 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="underwater_currents">
+    <scene>
+      <ambient><%= choose(0, -1, 1e9, 1e-9, 2.5) %> <%= choose(0, -1, 1e9, 1e-9, 2.5) %> <%= choose(0, -1, 1e9, 1e-9, 2.5) %></ambient>
+      <background><%= choose(0, -1, 1e9, 1e-9, 2.5) %> <%= choose(0, -1, 1e9, 1e-9, 2.5) %> <%= choose(0, -1, 1e9, 1e-9, 2.5) %></background>
+      <grid><%= choose('true', 'false') %></grid>
+      <sky><clouds>1 1 1</clouds></sky>
+    </scene>
+
+    <physics name="chaotic_physics" type="dart">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-fake-plugin" name="gz::sim::systems::FakeSystem"/>
+    <plugin filename="gz-sim-random-plugin" name="gz::sim::systems::RandomSystem">
+      <random_property><%= nasty_float %></random_property>
+    </plugin>
+    <plugin filename="gz-sim-buoyancy-system" name="gz::sim::systems::Buoyancy">
+      <strange_fluid_density><%= nasty_float %></strange_fluid_density>
+    </plugin>
+    <plugin filename="gz-sim-weird-sensor-system" name="gz::sim::systems::WeirdSensor">
+      <data type="binary">random_data.bin</data>
+    </plugin>
+    <plugin filename="gz-sim-invisible-system" name="gz::sim::systems::InvisibleSystem"/>
+
+    <light type="spot" name="moonbeam">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></diffuse>
+      <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></direction>
+    </light>
+
+    <model name="floating_platform">
+      <static><%= choose('true', 'false') %></static>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+          <transparency><%= choose(0, 1, -1, 2) %></transparency>
+        </visual>
+      </link>
+    </model>
+
+    <model name="abyssal_trench">
+      <static><%= choose('true', 'false') %></static>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></diffuse>
+          </material>
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 1.57</pose>
+      <uri>https://fuel.gazebosim.org/1.0/accurrent/models/Unicorn Submarine</uri>
+
+      <experimental:params>
+        <sensor element_id="unknown_link" action="add" name="cosmic_ray_detector" type="custom" gz:type="radiation">
+          <pose degrees="true"><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 180</pose>
+          <always_on><%= choose('true', 'false') %></always_on>
+          <update_rate><%= nasty_float %></update_rate>
+          <topic>/cosmic/radiation</topic>
+          <gz:radiation>
+            <type>gamma</type>
+            <sensitivity>extremely_high</sensitivity>
+          </gz:radiation>
+        </sensor>
+      </experimental:params>
+    </include>
+  </world>
+</sdf>

@@ -1,0 +1,73 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <model name="chaotic_model">
+    <static>false</static>
+    <link name="chaotic_link">
+      <pose>#{r()} #{r()} #{r()} #{r()} #{r()} #{r()}</pose>
+      <inertial>
+        <mass>#{nasty_float()}</mass>
+        <inertia>
+          <ixx>#{nasty_float()}</ixx>
+          <iyy>#{nasty_float()}</iyy>
+          <izz>#{nasty_float()}</izz>
+          <ixy>#{nasty_float()}</ixy>
+          <ixz>#{nasty_float()}</ixz>
+          <iyz>#{nasty_float()}</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <sphere>
+            <radius>#{nasty_float()}</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <cylinder>
+            <radius>#{nasty_float()}</radius>
+            <length>#{nasty_float()}</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <script>
+            <uri>file://media/materials/scripts/gazebo.material</uri>
+            <name>Gazebo/Red</name>
+          </script>
+        </material>
+      </visual>
+    </link>
+    <sensor name="strange_sensor" type="logical_camera">
+      <pose>#{r()} #{r()} #{r()} #{r()} #{r()} #{r()}</pose>
+      <logical_camera>
+        <near>#{nasty_float()}</near>
+        <far>#{nasty_float()}</far>
+        <horizontal_fov>#{nasty_float()}</horizontal_fov>
+      </logical_camera>
+    </sensor>
+    <plugin name="chaotic_plugin" filename="libchaotic_plugin.so">
+      <pose>#{r()} #{r()} #{r()} #{r()} #{r()} #{r()}</pose>
+      <header>
+        <seq>#{r()}</seq>
+        <stamp>
+          <sec>#{r()}</sec>
+          <nsec>#{r()}</nsec>
+        </stamp>
+        <frame_id>#{choose(['link', 'chaotic_link', 'world'])}</frame_id>
+      </header>
+      <model>chaotic_model</model>
+      <unknown_tag>#{r()}</unknown_tag>
+    </plugin>
+  </model>
+</sdf>

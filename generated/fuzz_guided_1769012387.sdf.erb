@@ -1,0 +1,38 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="test_model">
+    <link name="test_link">
+      <pose>0 0 0 0 0 0</pose>
+      <mass>0</mass>
+      <inertia>
+        <ixx>0</ixx>
+        <iyy>0</iyy>
+        <izz>0</izz>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyz>0</iyz>
+      </inertia>
+    </link>
+    <soft_contact>
+      <damping_coefficient>-1</damping_coefficient>
+      <vertex_spring_stiffness>-1</vertex_spring_stiffness>
+    </soft_contact>
+    <gravity>0 0 0</gravity>
+  </model>
+</sdf>
+```
+
+This template aims to trigger the assertion failure by setting mass to zero, which will lead to a division by zero situation and result in a NaN value for mImplicitPi. Additionally, damping and spring stiffness are set to negative values to further provoke NaN values during calculations, potentially causing the assertion to trigger.

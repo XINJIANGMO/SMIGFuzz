@@ -1,0 +1,87 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<!-- A chaotic world with unusual parameter values and combinations. -->
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    
+    <gravity>0.1 -9.81 0.1</gravity> <!-- Altered gravity for chaos -->
+
+    <model name="chaotic_body">
+      <pose>1 2 3 0.5 1.5 -0.5</pose>
+      <link name="chaotic_link">
+        <inertial>
+          <mass>-5</mass> <!-- Negative mass, uncommon -->
+          <inertia>
+            <ixx>-0.5</ixx> <!-- Negative inertia -->
+            <ixy>10</ixy>
+            <ixz>-10</ixz>
+            <iyy>0.0001</iyy>
+            <iyz>1000</iyz> <!-- Extremely high value -->
+            <izz>1e5</izz> <!-- Exponential value -->
+          </inertia>
+          <fluid_added_mass>
+            <xx>100</xx> <!-- Large value to test limits -->
+            <xy>-100</xy> <!-- Negative, testing extremes -->
+            <xz>1e3</xz>
+            <xp>-1e3</xp>
+            <xq>0</xq>
+            <xr>0</xr>
+            <yy>-0.9999</yy> <!-- Close to negative one -->
+            <yz>0</yz>
+            <yp>-200</yp>
+            <yq>200</yq>
+            <yr>0</yr>
+            <zz>-99999</zz> <!-- Very large negative value -->
+            <zp>0</zp>
+            <zq>99999</zq>
+            <zr>0</zr>
+            <pp>-500</pp>
+            <pq>500</pq>
+            <pr>0</pr>
+            <qq>0.123456789</qq> <!-- High precision -->
+            <qr>-0.987654321</qr> <!-- Negative with high precision -->
+            <rr>0</rr>
+          </fluid_added_mass>
+        </inertial>
+        <sensor type="camera" name="weird_camera">
+          <always_on>false</always_on>
+          <update_rate>0.1</update_rate>
+          <visualize>false</visualize>
+          <camera>
+            <horizontal_fov>6.28</horizontal_fov> <!-- FOV > 2π, non-sensical -->
+            <image>
+              <width>640</width>
+              <height>480</height>
+              <format>R8G8B8A8</format> <!-- Uncommon format -->
+            </image>
+            <clip>
+              <near>0.0001</near> <!-- Very small near clip -->
+              <far>100000</far> <!-- Very large far clip -->
+            </clip>
+          </camera>
+        </sensor>
+        <sensor type="gps" name="confused_gps">
+          <always_on>true</always_on>
+          <update_rate>0.01</update_rate> <!-- Very low frequency -->
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

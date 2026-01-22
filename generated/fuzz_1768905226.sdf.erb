@@ -1,0 +1,85 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <include>
+      <uri>model://misconfigured_ground</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="chaotic_box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="unusual_link">
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>-1.0</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>0.001</ixx> <!-- Unusually low inertia -->
+            <ixy>100</ixy> <!-- Unusually high cross term -->
+            <ixz>0</ixz>
+            <iyy>0.001</iyy>
+            <iyz>100</iyz> <!-- Unusually high cross term -->
+            <izz>0.001</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1000 1000 0.001</size> <!-- Extremely flat and wide -->
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>-10</mu> <!-- Negative friction -->
+                <mu2>100</mu2> <!-- Extremely high secondary friction -->
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1000 1000 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Invisible</name> <!-- Rarely used material -->
+            </script>
+          </material>
+        </visual>
+      </link>
+      <sensor name="random_sensor" type="camera"> <!-- Unusual sensor for a box -->
+        <camera>
+          <horizontal_fov>6.28</horizontal_fov> <!-- FOV greater than 360 degrees -->
+          <image>
+            <width>1</width>
+            <height>1</height> <!-- Extremely low resolution -->
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>-10</near> <!-- Negative near plane -->
+            <far>10000</far> <!-- Extremely long far plane -->
+          </clip>
+        </camera>
+      </sensor>
+      <plugin name="nonsensical_plugin" filename="libdoesnotexist.so">
+        <linear>-10 -10 -10</linear> <!-- Negative linear velocity -->
+        <angular>100 100 100</angular> <!-- Extremely high angular velocity -->
+      </plugin>
+    </model>
+  </world>
+</sdf>

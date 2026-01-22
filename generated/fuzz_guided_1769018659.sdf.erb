@@ -1,0 +1,47 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%# ERB SDF Template - Triggering Assertion in dart/dart/common/detail/name_manager.hpp Line 177 %>
+<sdf version='1.6'>
+  <world name='assertion_test_world'>
+    <model name='assertion_test_model'>
+      <%# Create links with names that will be manipulated to trigger the assertion %>
+      <link name='trigger_link_1'>
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+      </link>
+      <link name='trigger_link_2'>
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+      </link>
+      <%# Attempt to remove an object that will cause mReverseMap.size() and mMap.size() to differ %>
+      <plugin name='assertion_trigger_plugin' filename='libassertion_trigger_plugin.so'>
+        <remove_objects>
+          <object_name>non_existent_object</object_name>
+        </remove_objects>
+      </plugin>
+    </model>
+  </world>
+</sdf>

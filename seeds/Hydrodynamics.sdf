@@ -1,0 +1,41 @@
+<sdf version="1.9">
+  <world name="example_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="example_model">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <pose>0 0 0.5 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.7 0.7 0.7 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      </link>
+      <plugin name="example_plugin" filename="libexample_plugin.so">
+        <header>Example Header</header>
+        <x>1.0</x>
+        <y>2.0</y>
+        <z>3.0</z>
+      </plugin>
+    </model>
+  </world>
+</sdf>

@@ -1,0 +1,68 @@
+<sdf version="1.6">
+  <model name="example_model">
+    <static>false</static>
+    <link name="link">
+      <collision name="collision1">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <collision name="collision2">
+        <geometry>
+          <sphere>
+            <radius>0.5</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <mesh>
+            <uri>file://media/materials/textures/wood.jpg</uri>
+          </mesh>
+        </geometry>
+      </visual>
+      <sensor name="contact_sensor" type="contact">
+        <plugin name="contact_plugin" filename="libContactPlugin.so">
+          <collision1>collision1</collision1>
+          <collision2>collision2</collision2>
+          <position>0 0 0</position>
+          <normal>0 0 1</normal>
+          <depth>0.1</depth>
+          <wrench>
+            <force>10 0 0</force>
+            <torque>0 0 0</torque>
+          </wrench>
+          <world>world</world>
+        </plugin>
+        <contact>
+          <collision>collision1</collision>
+          <collision>collision2</collision>
+        </contact>
+      </sensor>
+    </link>
+    <pose>0 0 0 0 0 0</pose>
+  </model>
+  <world name="default_world">
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.5</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.5 -1</direction>
+    </light>
+    <gravity>0 0 -9.81</gravity>
+    <physics type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+  </world>
+</sdf>

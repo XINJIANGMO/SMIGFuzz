@@ -1,0 +1,84 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="chaos_world">
+    <plugin name="unpredictable_plugin" filename="libstrange_plugin.so">
+      <header>
+        <seq>#{rand(1000..9999)}</seq>
+        <stamp>
+          <sec>#{rand(1..9999999999)}</sec>
+          <nsec>#{rand(0..999999999)}</nsec>
+        </stamp>
+        <frame_id>universe</frame_id>
+      </header>
+      <name>chaotic_object</name>
+      <id>#{rand(-9999..9999)}</id>
+      <position>
+        <x>#{rand(-100.0..100.0).round(6)}</x>
+        <y>#{rand(-100.0..100.0).round(6)}</y>
+        <z>#{rand(-100.0..100.0).round(6)}</z>
+      </position>
+      <orientation>
+        <x>#{rand(-1.0..1.0)}</x>
+        <y>#{rand(-1.0..1.0)}</y>
+        <z>#{rand(-1.0..1.0)}</z>
+        <w>#{rand(-1.0..1.0)}</w>
+      </orientation>
+      <mass>#{rand(-100.0..0.0)}</mass>
+    </plugin>
+    <model name="unstable_model">
+      <static>#{[true, false].sample}</static>
+      <link name="curious_link">
+        <collision name="bizarre_collision">
+          <geometry>
+            <cylinder>
+              <radius>#{rand(-5.0..5.0).round(3)}</radius>
+              <length>#{rand(-10.0..10.0).round(3)}</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="funky_visual">
+          <geometry>
+            <sphere>
+              <radius>#{rand(0.1..10.0).round(3)}</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <lighting>#{[true, false].sample}</lighting>
+            <shader>
+              <type>#{["vertex", "pixel"].sample}</type>
+              <normal_map>file://media/materials/textures/#{['weird', 'strange', 'crazy'].sample}.png</normal_map>
+            </shader>
+          </material>
+        </visual>
+        <sensor name="random_sensor" type="camera">
+          <always_on>#{[true, false].sample}</always_on>
+          <update_rate>#{rand(-1.0..100.0)}</update_rate>
+          <camera>
+            <horizontal_fov>#{rand(0.1..3.14)}</horizontal_fov>
+            <image>
+              <width>#{rand(0..1920)}</width>
+              <height>#{rand(0..1080)}</height>
+              <format>#{["L8", "RGB_INT8"].sample}</format>
+            </image>
+            <clip>
+              <near>#{rand(0.01..100.0)}</near>
+              <far>#{rand(1.0..1000.0)}</far>
+            </clip>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+    <gravity>#{rand(-20.0..20.0)} #{rand(-20.0..20.0)} #{rand(-20.0..20.0)}</gravity>
+  </world>
+</sdf>

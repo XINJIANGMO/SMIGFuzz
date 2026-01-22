@@ -1,0 +1,140 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="chaos_world">
+
+    <physics name="chaos_physics" type="simbody">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-thermal-camera-system"
+      name="gz::sim::systems::ThermalCamera">
+    <temperature_range>500 -500</temperature_range>
+    </plugin>
+
+    <light type="spot" name="crazy_light">
+      <cast_shadows><%= choose("false", "true") %></cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+      <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+      <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= r(-100, 100) %></linear>
+        <quadratic><%= r(-100, 100) %></quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name="levitating_plane">
+      <static>false</static>
+      <link name="hover_link">
+        <collision name="hover_collision">
+          <geometry>
+            <cylinder>
+              <radius><%= r(0, 10) %></radius>
+              <length><%= r(0, 10) %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="hover_visual">
+          <geometry>
+            <cylinder>
+              <radius><%= r(0, 10) %></radius>
+              <length><%= r(0, 10) %></length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='chaotic_vehicle'>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      
+      <link name='unstable_chassis'>
+        <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='unstable_visual'>
+          <geometry>
+            <ellipsoid>
+              <radii><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %></radii>
+            </ellipsoid>
+          </geometry>
+        </visual>
+        <collision name='unstable_collision'>
+          <geometry>
+            <ellipsoid>
+              <radii><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %></radii>
+            </ellipsoid>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='random_joint' type='revolute2'>
+        <parent>unstable_chassis</parent>
+        <child>hover_link</child>
+        <axis>
+          <xyz><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+        </axis>
+        <axis2>
+          <xyz><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+        </axis2>
+      </joint>
+
+      <plugin
+        filename="gz-sim-gps-system"
+        name="gz::sim::systems::GPS">
+        <noise_model>gaussian</noise_model>
+        <xyz_offset>0 0 <%= nasty_float %></xyz_offset>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

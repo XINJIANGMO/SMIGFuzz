@@ -1,0 +1,99 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion failure in the `DynamicJointConstraint` constructor, we need to ensure that the second body (`body2`) is `nullptr`. This can be accomplished by creating a model with only one body node, as this will result in `mBodyNode2` being set to `nullptr`. 
+
+We can achieve this by modifying the SDF so that one of the models has an invalid or missing link/joint configuration, which would lead to a situation where the second body in a joint is not defined. Here's a modified version of the seed:
+
+```xml
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="shapes_bitmask">
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box_base">
+      <pose>0 0 10.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <specular>1 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- This model will have an incomplete link setup to trigger the assertion fail -->
+    <model name="broken_model">
+      <pose>0 1.5 10.0 0 0 0</pose>
+      <!-- Missing link definition that should cause body2 to be nullptr -->
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Explanation
+
+- I've removed the link and other necessary components from the `broken_model`. This should create a situation where when a joint or constraint attempts to form using `broken_model`, it will not find a valid second body to connect, leading to `mBodyNode2` being `nullptr` and thus violating the `DART_ASSERT(body2)`.
+
+- The rest of the SDF structure remains intact, ensuring a valid XML format while targeting the specific assertion failure.

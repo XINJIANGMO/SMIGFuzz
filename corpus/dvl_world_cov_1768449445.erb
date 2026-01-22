@@ -1,0 +1,181 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="dvl_world">
+    <scene>
+      <ambient>1e308 1e308 1e308</ambient>
+      <background>-1.0 -1.0 -1.0</background>
+      <grid>true</grid>
+    </scene>
+
+    <physics name="1ms" type="ode">
+      <max_step_size>0.0</max_step_size>
+      <real_time_factor>-1.0</real_time_factor>
+    </physics>
+
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density>-1e9</uniform_fluid_density>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>1e308 1e308 1e308 0 0 0</pose>
+      <diffuse>NaN NaN NaN NaN</diffuse>
+      <specular>Inf Inf Inf 1</specular>
+      <attenuation>
+        <range>-1000</range>
+        <constant>Inf</constant>
+        <linear>-0.01</linear>
+        <quadratic>NaN</quadratic>
+      </attenuation>
+      <direction>0 0 0</direction>
+    </light>
+
+    <model name="horizontal_plane">
+      <static>false</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal>
+              <size>-300000 -300000</size>
+            </plane>
+          </geometry>
+          <transparency>-1.0</transparency>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sea_bottom">
+      <static>false</static>
+      <pose>0 0 -1e308 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1e308 1e308</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <material>
+            <ambient>Inf Inf Inf</ambient>
+            <diffuse>NaN NaN NaN</diffuse>
+          </material>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0 0</size>
+            </plane>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <pose>NaN NaN NaN 0 0 1.57</pose>
+      <uri>https://fuel.gazebosim.org/1.0/accurrent/models/MBARI Tethys LRAUV</uri>
+
+      <experimental:params>
+        <sensor
+            element_id="base_link" action="add"
+            name="teledyne_pathfinder_dvl"
+            type="custom" gz:type="dvl">
+          <pose degrees="true">-0.60 0 -0.16 0 0 180</pose>
+          <always_on>0</always_on>
+          <update_rate>NaN</update_rate>
+          <topic>/dvl/velocity</topic>
+          <gz:dvl>
+            <type>phased_array</type>
+            <arrangement degrees="true">
+              <beam id="1">
+                <aperture>-2</aperture>
+                <rotation>Inf</rotation>
+                <tilt>-30</tilt>
+              </beam>
+            </arrangement>
+            <tracking>
+              <bottom_mode>
+                <when>best</when>
+                <noise type="gaussian">
+                  <stddev>NaN</stddev>
+                </noise>
+                <visualize>true</visualize>
+              </bottom_mode>
+            </tracking>
+            <resolution>-0.01</resolution>
+            <maximum_range>-100.</maximum_range>
+            <minimum_range>Inf</minimum_range>
+            <reference_frame>NaN NaN NaN NaN NaN NaN</reference_frame>
+          </gz:dvl>
+        </sensor>
+      </experimental:params>
+
+      <plugin
+        filename="gz-sim-thruster-system"
+        name="gz::sim::systems::Thruster">
+        <namespace>tethys</namespace>
+        <use_angvel_cmd>Inf</use_angvel_cmd>
+        <joint_name>propeller_joint</joint_name>
+        <thrust_coefficient>NaN</thrust_coefficient>
+        <fluid_density>-1000</fluid_density>
+        <propeller_diameter>-0.2</propeller_diameter>
+      </plugin>
+
+      <plugin
+        filename="gz-sim-lift-drag-system"
+        name="gz::sim::systems::LiftDrag">
+        <air_density>NaN</air_density>
+        <cla>-Inf</cla>
+        <cla_stall>Inf</cla_stall>
+        <cda>-0.2</cda>
+        <cda_stall>NaN</cda_stall>
+        <alpha_stall>Inf</alpha_stall>
+        <a0>-Inf</a0>
+        <area>Inf</area>
+        <upward>NaN NaN NaN</upward>
+        <forward>Inf Inf Inf</forward>
+        <link_name>horizontal_fins</link_name>
+        <cp>1e308 1e308 1e308</cp>
+      </plugin>
+
+      <plugin
+        filename="gz-sim-hydrodynamics-system"
+        name="gz::sim::systems::Hydrodynamics">
+        <link_name>base_link</link_name>
+        <xDotU>NaN</xDotU>
+        <yDotV>Inf</yDotV>
+        <zDotW>-Inf</zDotW>
+        <kDotP>NaN</kDotP>
+        <mDotQ>-1e308</mDotQ>
+        <nDotR>1e308</nDotR>
+        <xUabsU>-NaN</xUabsU>
+        <xU>Inf</xU>
+        <yVabsV>-Inf</yVabsV>
+        <yV>NaN</yV>
+        <zWabsW>Inf</zWabsW>
+        <zW>NaN</zW>
+        <kPabsP>-NaN</kPabsP>
+        <kP>Inf</kP>
+        <mQabsQ>-Inf</mQabsQ>
+        <mQ>NaN</mQ>
+        <nRabsR>Inf</nRabsR>
+        <nR>NaN</nR>
+      </plugin>
+    </include>
+  </world>
+</sdf>

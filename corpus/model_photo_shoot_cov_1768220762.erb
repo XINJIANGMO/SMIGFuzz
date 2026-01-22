@@ -1,0 +1,72 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <!-- Zero gravity to potentially cause physics anomalies -->
+    <gravity>0 0 0</gravity>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <!-- Extreme physics parameters -->
+      <real_time_update_rate>1e308</real_time_update_rate>
+      <max_step_size>0</max_step_size>
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+      <!-- Use extreme background color values -->
+      <background_color>NaN NaN NaN</background_color>
+    </plugin>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Robonaut</uri>
+      <plugin
+        filename="gz-sim-model-photo-shoot-system"
+        name="gz::sim::systems::ModelPhotoShoot">
+        <!-- Nonexistent translation data file to trigger file handling errors -->
+        <translation_data_file>/dev/null</translation_data_file>
+        <random_joints_pose>true</random_joints_pose>
+      </plugin>
+    </include>
+    <model name="photo_shoot">
+      <link name="link">
+        <!-- Singularities and invalid poses -->
+        <pose>0 0 0 0 0 NaN</pose>
+        <sensor name="camera" type="camera">
+          <camera>
+            <!-- Invalid field of view -->
+            <horizontal_fov>Inf</horizontal_fov>
+            <image>
+              <!-- Extreme resolution values -->
+              <width>1e9</width>
+              <height>-1</height>
+            </image>
+            <clip>
+              <!-- Zero and negative clipping distances -->
+              <near>0</near>
+              <far>-100</far>
+            </clip>
+          </camera>
+          <!-- Invalid sensor properties -->
+          <always_on>NaN</always_on>
+          <update_rate>-1</update_rate>
+          <visualize>false</visualize>
+          <topic>camera</topic>
+        </sensor>
+      </link>
+      <!-- Set static to false to introduce physics dynamics -->
+      <static>false</static>
+    </model>
+  </world>
+</sdf>

@@ -1,0 +1,201 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY, 1e308, -1e308].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="underwater_currents">
+    <scene>
+      <ambient><%= nasty_float %> 1.0 1.0</ambient>
+      <background>0.0 <%= nasty_float %> 0.8</background>
+      <grid>false</grid>
+    </scene>
+
+    <physics name="1ms" type="dart">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= choose(-1, Float::INFINITY) %></real_time_factor>
+    </physics>
+    
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+    </plugin>
+    
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density><%= choose(-1000, Float::INFINITY) %></uniform_fluid_density>
+    </plugin>
+    
+    <plugin
+      filename="gz-sim-environment-preload-system"
+      name="gz::sim::systems::EnvironmentPreload">
+      <data>underwater_currents.csv</data>
+      <dimensions>
+        <time><%= choose("past_time", "future_time") %></time>
+        <space reference="spherical">
+          <x><%= "impossible_latitude" %></x>
+          <y><%= "impossible_longitude" %></y>
+          <z><%= choose(-1e10, 1e10) %></z>
+        </space>
+      </dimensions>
+    </plugin>
+    
+    <plugin
+      filename="gz-sim-dvl-system"
+      name="gz::sim::systems::DopplerVelocityLogSystem">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows><%= choose("invalid", "") %></cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>1 1 1 <%= nasty_float %></diffuse>
+      <specular><%= nasty_float %> 0.5 0.5 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= choose(-0.1, nasty_float) %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= choose(-0.001, Float::NAN) %></quadratic>
+      </attenuation>
+      <direction><%= nasty_float %> 0.1 -0.9</direction>
+    </light>
+
+    <model name="horizontal_plane">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+          <transparency><%= choose(2.0, -0.5, Float::NAN) %></transparency>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sea_bottom">
+      <static>true</static>
+      <pose>0 0 <%= nasty_float %> 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <material>
+            <ambient><%= nasty_float %> 0.5 0.5</ambient>
+            <diffuse><%= nasty_float %> 0.5 0.5</diffuse>
+          </material>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <pose>0 0 -0.5 0 0 <%= nasty_float %></pose>
+      <uri>https://fuel.gazebosim.org/1.0/accurrent/models/MBARI Tethys LRAUV</uri>
+
+      <experimental:params>
+        <sensor
+            element_id="base_link" action="add"
+            name="teledyne_pathfinder_dvl"
+            type="custom" gz:type="dvl">
+          <pose degrees="true"><%= nasty_float %> 0 -0.16 0 0 180</pose>
+          <always_on>1</always_on>
+          <update_rate><%= nasty_float %></update_rate>
+          <topic>/dvl/velocity</topic>
+          <gz:dvl>
+            <type>phased_array</type>
+            <arrangement degrees="true">
+              <beam id="1">
+                <aperture><%= nasty_float %></aperture>
+                <rotation><%= nasty_float %></rotation>
+                <tilt><%= nasty_float %></tilt>
+              </beam>
+              <beam>
+                <aperture><%= nasty_float %></aperture>
+                <rotation><%= nasty_float %></rotation>
+                <tilt><%= nasty_float %></tilt>
+              </beam>
+              <beam>
+                <aperture><%= nasty_float %></aperture>
+                <rotation><%= nasty_float %></rotation>
+                <tilt><%= nasty_float %></tilt>
+              </beam>
+              <beam>
+                <aperture><%= nasty_float %></aperture>
+                <rotation><%= nasty_float %></rotation>
+                <tilt><%= nasty_float %></tilt>
+              </beam>
+            </arrangement>
+            <tracking>
+              <bottom_mode>
+                <when>best</when>
+                <noise type="gaussian">
+                  <stddev><%= nasty_float %></stddev>
+                </noise>
+                <visualize><%= choose("impossible", "false") %></visualize>
+              </bottom_mode>
+              <water_mass_mode>
+                <when>best</when>
+                <water_velocity>
+                  <x><%= "invalid_x_velocity" %></x>
+                  <y><%= "invalid_y_velocity" %></y>
+                </water_velocity>
+                <boundaries>
+                  <near><%= choose(100, -100) %></near>
+                  <far><%= choose(-50, 1e300) %></far>
+                </boundaries>
+                <bins><%= choose(-10, 1e5) %></bins>
+                <noise type="gaussian">
+                  <stddev><%= choose(-0.0035, Float::NAN) %></stddev>
+                </noise>
+                <visualize><%= choose("impossible", "false") %></visualize>
+              </water_mass_mode>
+            </tracking>
+            <resolution><%= nasty_float %></resolution>
+            <maximum_range><%= choose(-100, Float::INFINITY) %></maximum_range>
+            <minimum_range><%= choose(0.0, -1.0) %></minimum_range>
+            <reference_frame>0 0 0 0 0 <%= nasty_float %></reference_frame>
+          </gz:dvl>
+        </sensor>
+      </experimental:params>
+    </include>
+  </world>
+</sdf>

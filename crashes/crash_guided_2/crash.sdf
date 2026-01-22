@@ -1,0 +1,61 @@
+
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.6">
+  <model name="assertion_crash">
+    <link name="link0">
+      <collision name="collision0">
+        <geometry>
+          <box>
+            <size>0 0 0</size>
+          </box>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>0.0</mass>
+        <inertia>
+          <ixx>0.0</ixx>
+          <iyy>0.0</iyy>
+          <izz>0.0</izz>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyz>0.0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="link1">
+      <collision name="collision1">
+        <geometry>
+          <sphere>
+            <radius>0.0</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>0.0</mass>
+        <inertia>
+          <ixx>0.0</ixx>
+          <iyy>0.0</iyy>
+          <izz>0.0</izz>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyz>0.0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+    <joint name="joint0" type="revolute">
+      <parent>link0</parent>
+      <child>link1</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <dynamics>
+          <damping>1000000.0</damping>
+        </dynamics>
+        <limit>
+          <lower>-1000000.0</lower>
+          <upper>1000000.0</upper>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+</sdf>

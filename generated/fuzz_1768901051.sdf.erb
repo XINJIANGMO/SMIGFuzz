@@ -1,0 +1,257 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="diff_drive">
+
+    <physics name="1ms" type="ode">
+      <max_step_size>1e308</max_step_size>
+      <real_time_factor>1e-320</real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 Inf 0 0 0</pose>
+      <diffuse>NaN NaN NaN 1</diffuse>
+      <specular>NaN NaN NaN 1</specular>
+      <attenuation>
+        <range>-1000</range>
+        <constant>-0.9</constant>
+        <linear>-0.01</linear>
+        <quadratic>-0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 NaN</normal>
+              <size>-100 -100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 NaN</normal>
+              <size>-100 -100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1.1 1.1 1.1 1</ambient>
+            <diffuse>1.1 1.1 1.1 1</diffuse>
+            <specular>1.1 1.1 1.1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='vehicle'>
+      <pose>NaN NaN NaN NaN -0 NaN</pose>
+
+      <link name='chassis'>
+        <pose>-NaN -0 NaN NaN -0 NaN</pose>
+        <inertial>
+          <mass>-1.14395</mass>
+          <inertia>
+            <ixx>-0.126164</ixx>
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>-0.416519</iyy>
+            <iyz>NaN</iyz>
+            <izz>-0.481014</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient>
+            <diffuse>NaN NaN NaN 1</diffuse>
+            <specular>NaN NaN NaN 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='left_wheel'>
+        <pose>Inf Inf -Inf NaN 0 NaN</pose>
+        <inertial>
+          <mass>Inf</mass>
+          <inertia>
+            <ixx>NaN</ixx>
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>NaN</iyy>
+            <iyz>NaN</iyz>
+            <izz>NaN</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>-0.3</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>Inf Inf Inf 1</ambient>
+            <diffuse>Inf Inf Inf 1</diffuse>
+            <specular>Inf Inf Inf 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>-0.3</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='right_wheel'>
+        <pose>Inf -Inf -Inf NaN 0 NaN</pose>
+        <inertial>
+          <mass>Inf</mass>
+          <inertia>
+            <ixx>NaN</ixx>
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>NaN</iyy>
+            <iyz>NaN</iyz>
+            <izz>NaN</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>-0.3</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>Inf Inf Inf 1</ambient>
+            <diffuse>Inf Inf Inf 1</diffuse>
+            <specular>Inf Inf Inf 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>-0.3</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='caster'>
+        <pose>-Inf -0 -Inf NaN -0 NaN</pose>
+        <inertial>
+          <mass>-1</mass>
+          <inertia>
+            <ixx>-0.1</ixx>
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>-0.1</iyy>
+            <iyz>NaN</iyz>
+            <izz>-0.1</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>Inf</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>Inf Inf Inf 1</ambient>
+            <diffuse>Inf Inf Inf 1</diffuse>
+            <specular>Inf Inf Inf 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>Inf</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='left_wheel_joint' type='revolute'>
+        <parent>chassis</parent>
+        <child>left_wheel</child>
+        <axis>
+          <xyz>0 0 NaN</xyz>
+          <limit>
+            <lower>NaN</lower>
+            <upper>-NaN</upper>
+          </limit>
+        </axis>
+      </joint>
+
+      <joint name='right_wheel_joint' type='revolute'>
+        <parent>chassis</parent>
+        <child>right_wheel</child>
+        <axis>
+          <xyz>0 0 NaN</xyz>
+          <limit>
+            <lower>-NaN</lower>
+            <upper>NaN</upper>
+          </limit>
+        </axis>
+      </joint>
+
+      <joint name='caster_wheel' type='ball'>
+        <parent>chassis</parent>
+        <child>caster</child>
+      </joint>
+
+      <plugin
+        filename="gz-sim-diff-drive-system"
+        name="gz::sim::systems::DiffDrive">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation>-1.25</wheel_separation>
+        <wheel_radius>-0.3</wheel_radius>
+        <max_acceleration>-1</max_acceleration>
+        <max_velocity>-0.5</max_velocity>
+      </plugin>
+
+      <plugin
+        filename="gz-sim-joint-state-publisher-system"
+        name="gz::sim::systems::JointStatePublisher">
+        <joint_name>left_wheel_joint</joint_name>
+        <joint_name>right_wheel_joint</joint_name>
+        <joint_name>right_wheel_joint</joint_name>
+      </plugin>
+
+    </model>
+
+  </world>
+</sdf>

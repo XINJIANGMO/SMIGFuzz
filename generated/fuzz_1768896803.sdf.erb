@@ -1,0 +1,107 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic world">
+    <physics name="chaos" type="<%= choose('ode', 'bullet', 'dartsim') %>">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= -r(0, 10) %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="non_existent_plugin"
+      name="gz::sim::systems::<%= choose('NonExistentSystem', 'Randomizer', 'QuantumPhysics') %>">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <scene>
+      <ambient><%= nasty_float %> 1.0 1.0</ambient>
+      <background>0.8 <%= nasty_float %> 0.8</background>
+    </scene>
+
+    <light type="<%= choose('spot', 'point') %>" name="chaotic light">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> 0 0 0</pose>
+      <diffuse><%= nasty_float %> 0.8 0.8 1</diffuse>
+      <specular>0.8 <%= nasty_float %> 0.8 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name="floating entity">
+      <static><%= choose('true', 'false') %></static>
+      <link name="unrealistic link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="strange collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+
+        <visual name="paradoxical visual">
+          <geometry>
+            <heightmap>
+              <uri>file://path/to/nonsense</uri>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </heightmap>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <state world_name="chaotic world state">
+      <sim_time><%= r(-1e10, 1e10) %> <%= r(-1e10, 1e10) %></sim_time>
+      <real_time><%= r(-1e10, 1e10) %> <%= r(-1e10, 1e10) %></real_time>
+    </state>
+  </world>
+</sdf>

@@ -1,0 +1,188 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -0.0, -1.0e-100, -9999.9, 1.0e9, 1.0e-320, 1.0e308, Float::NAN, Float::INFINITY].sample
+  end
+
+  def create_nested_models(level, max_depth)
+    return "" if level > max_depth
+    <<-EOF
+      <model name="nested_model_#{level}">
+        <static>#{choose('true', 'false')}</static>
+        <link name="link_#{level}">
+          <inertial>
+            <mass>#{nasty_float}</mass>
+            <inertia>
+              <ixx>#{nasty_float}</ixx>
+              <iyy>#{nasty_float}</iyy>
+              <izz>#{nasty_float}</izz>
+            </inertia>
+          </inertial>
+          <sensor type="#{choose('camera', 'gpu_ray', 'rfid', 'imu')}" name="sensor_#{level}">
+            <always_on>#{choose('true', 'false')}</always_on>
+            <update_rate>#{[0.0, -0.0, 1.0e9, Float::NAN].sample}</update_rate>
+            <visualize>#{choose('true', 'false')}</visualize>
+            <plugin name="chaos_plugin" filename="chaos_plugin.so">
+              <disruption>#{nasty_float}</disruption>
+              <chaos_level>#{choose('extreme', 'moderate', 'mild')}</chaos_level>
+            </plugin>
+          </sensor>
+          <collision name="collision_#{level}">
+            <geometry>
+              <cylinder>
+                <radius>#{[0.0, -1.0, 1.0e-320].sample}</radius>
+                <length>#{choose(-10.0, 0.0, Float::INFINITY)}</length> <!-- Bizarre length -->
+              </cylinder>
+            </geometry>
+            <surface>
+              <friction>
+                <ode>
+                  <mu>#{choose(-1.0, 999999.9, Float::INFINITY)}</mu>
+                  <mu2>#{nasty_float}</mu2>
+                </ode>
+              </friction>
+              <bounce>
+                <restitution_coefficient>#{choose(-2.0, 2.5, Float::INFINITY)}</restitution_coefficient>
+                <threshold>#{[0.0, -1.0, 1.0e9].sample}</threshold>
+              </bounce>
+            </surface>
+          </collision>
+          <visual name="visual_#{level}">
+            <geometry>
+              <mesh>
+                <uri>file://#{choose('/path/to/mesh.obj', '/dev/null', 'http://example.com/mesh')}</uri>
+                <scale>#{nasty_float} #{nasty_float} #{nasty_float}</scale>
+              </mesh>
+            </geometry>
+          </visual>
+        </link>
+        #{create_nested_models(level + 1, max_depth)}
+      </model>
+    EOF
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="chaotic_world">
+    <plugin filename="gz-chaos-system" name="gz::sim::systems::ChaosAgent"></plugin>
+    <plugin filename="sdf-randomizer-system" name="gz::sim::systems::Randomizer"></plugin>
+    
+    <light type="spot" name="unearthly_light">
+      <cast_shadows>#{choose('true', 'false')}</cast_shadows>
+      <pose>#{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float}</pose>
+      <diffuse>#{nasty_float} #{nasty_float} #{nasty_float} 1</diffuse>
+      <specular>#{nasty_float} #{nasty_float} #{nasty_float} 1</specular>
+      <attenuation>
+        <range>#{choose(-1.0, Float::INFINITY, 0.0)}</range>
+        <constant>#{nasty_float}</constant>
+        <linear>#{nasty_float}</linear>
+        <quadratic>#{nasty_float}</quadratic>
+      </attenuation>
+      <direction>#{nasty_float} #{nasty_float} #{nasty_float}</direction>
+    </light>
+
+    <model name="floating_island">
+      <pose>#{nasty_float} #{nasty_float} #{nasty_float} 0 0 0</pose>
+      <static>#{choose('true', 'false')}</static>
+      <link name="island_link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>#{choose('0 0 1', '0 0 0', '1 0 0')}</normal>
+              <size>#{nasty_float} #{nasty_float}</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <bullet>
+                <friction>#{choose(-5.0, 0.0, Float::NAN)}</friction>
+                <friction2>#{nasty_float}</friction2>
+              </bullet>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="island_visual">
+          <geometry>
+            <sphere>
+              <radius>#{[0.0, -500.0, 1.0e10].sample}</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>#{nasty_float} #{nasty_float} #{nasty_float} 1</ambient>
+            <diffuse>#{nasty_float} #{nasty_float} #{nasty_float} 1</diffuse>
+            <specular>#{nasty_float} #{nasty_float} #{nasty_float} 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="peculiar_structure">
+      <pose>#{nasty_float} #{nasty_float} #{nasty_float} 0 0 0</pose>
+      <static>false</static>
+      <link name="main_link">
+        <pose>#{nasty_float} #{nasty_float} 1.5 0 0 0</pose>
+        <inertial>
+          <pose>#{nasty_float} #{nasty_float} 0.0 0.0 0.0 0.0</pose>
+          <inertia>
+            <ixx>#{nasty_float}</ixx>
+            <ixy>#{nasty_float}</ixy>
+            <ixz>#{nasty_float}</ixz>
+            <iyy>#{nasty_float}</iyy>
+            <iyz>#{nasty_float}</iyz>
+            <izz>#{nasty_float}</izz>
+          </inertia>
+          <mass>#{choose(-5.0, 0.0, 1.0e40)}</mass>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>#{nasty_float} #{nasty_float} #{nasty_float}</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>#{choose(-1.0, 0.0, 1.0e5)}</mu>
+                <mu2>#{nasty_float}</mu2>
+              </ode>
+            </friction>
+            <bounce>
+              <restitution_coefficient>#{choose(-1.0, 1.0, 2.0)}</restitution_coefficient>
+              <threshold>#{nasty_float}</threshold>
+            </bounce>
+          </surface>
+        </collision>
+        <visual name="main_visual">
+          <geometry>
+            <cylinder>
+              <radius>#{choose(-1.0, 2.0, Float::INFINITY)}</radius>
+              <length>#{nasty_float}</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>#{choose(-1.0, 0.0, 1.0e308)} #{nasty_float} 0.2 1.0</ambient>
+            <diffuse>#{nasty_float} 0.225 0.0 1.0</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <%= create_nested_models(1, 15) %>
+  </world>
+</sdf>

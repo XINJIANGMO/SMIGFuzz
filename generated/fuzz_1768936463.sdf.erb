@@ -1,0 +1,65 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<% 
+def choose(*choices)
+  choices[rand(choices.length)]
+end
+
+def nasty_float()
+  choose(0.0, -0.0, 1e-320, 1e308, Float::INFINITY, Float::NAN, -1e308)
+end
+
+def r()
+  rand()
+end
+
+%>
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="my_world">
+    <model name="my_model">
+      <link name="my_link">
+        <sensor name="altimeter" type="altimeter">
+          <always_on><%= choose(0, 1, 2, -1, nasty_float()) %></always_on>
+          <update_rate><%= choose(0, -1, nasty_float(), 1000) %></update_rate>
+          <topic>altimeter</topic>
+          <altimeter>
+            <vertical_position>
+              <noise type="gaussian">
+                <mean><%= nasty_float() %></mean>
+                <stddev><%= choose(-0.1, nasty_float()) %></stddev>
+              </noise>
+            </vertical_position>
+            <vertical_velocity>
+              <noise type="gaussian">
+                <mean><%= nasty_float() %></mean>
+                <stddev><%= choose(-0.2, nasty_float()) %></stddev>
+              </noise>
+            </vertical_velocity>
+          </altimeter>
+        </sensor>
+        <sensor name="custom_odometer" type="custom" gz:type="odometer">
+          <always_on><%= choose(0, 1, -1, nasty_float()) %></always_on>
+          <update_rate><%= choose(0, -1, nasty_float(), 1000) %></update_rate>
+          <topic>odometer</topic>
+          <gz:odometer>
+            <noise type="gaussian">
+              <mean><%= nasty_float() %></mean>
+              <stddev><%= choose(-0.3, nasty_float()) %></stddev>
+            </noise>
+          </gz:odometer>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

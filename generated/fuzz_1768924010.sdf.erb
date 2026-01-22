@@ -1,0 +1,142 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+    <physics name="chaotic" type="ode">
+      <real_time_factor>-100</real_time_factor>
+      <gravity>100 100 -9.81</gravity>
+    </physics>
+
+    <light type="spot" name="crazy_spotlight">
+      <cast_shadows>false</cast_shadows>
+      <pose>5 5 5 0 0 0</pose>
+      <diffuse>1 0 0 1</diffuse>
+      <specular>0 1 0 1</specular>
+      <attenuation>
+        <range>0.1</range>
+        <constant>0</constant>
+        <linear>1</linear>
+        <quadratic>100</quadratic>
+      </attenuation>
+      <direction>-1 -1 -1</direction>
+    </light>
+
+    <model name="chaotic_box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="chaotic_box_link">
+        <inertial>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>1</ixy>
+            <ixz>1</ixz>
+            <iyy>0</iyy>
+            <iyz>1</iyz>
+            <izz>0</izz>
+          </inertia>
+          <mass>-10.0</mass>
+        </inertial>
+        <collision name="chaotic_box_collision">
+          <geometry>
+            <cylinder>
+              <radius>100</radius>
+              <length>0.01</length>
+            </cylinder>
+          </geometry>
+        </collision>
+
+        <visual name="chaotic_box_visual">
+          <geometry>
+            <sphere>
+              <radius>1</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+            <specular>0 1 0 1</specular>
+          </material>
+        </visual>
+        <sensor type="contact" name="chaos_contact_sensor">
+          <always_on>true</always_on>
+          <update_rate>1000</update_rate>
+          <contact>
+            <collision>chaotic_box_collision</collision>
+          </contact>
+        </sensor>
+      </link>
+    </model>
+
+    <model name="weird_sphere">
+      <pose>0 10 0 0 0 0</pose>
+      <link name="weird_sphere_link">
+        <inertial>
+          <inertia>
+            <ixx>-5</ixx>
+            <ixy>2</ixy>
+            <ixz>2</ixz>
+            <iyy>-5</iyy>
+            <iyz>2</iyz>
+            <izz>-5</izz>
+          </inertia>
+          <mass>0.0</mass>
+        </inertial>
+        <collision name="weird_sphere_collision">
+          <geometry>
+            <mesh>
+              <uri>file://invalid_mesh_path.obj</uri>
+            </mesh>
+          </geometry>
+        </collision>
+
+        <visual name="weird_sphere_visual">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0 0 0 1</ambient>
+            <diffuse>0 0 0 1</diffuse>
+            <specular>0 0 0 1</specular>
+          </material>
+        </visual>
+        <sensor type="camera" name="invisible_camera">
+          <always_on>true</always_on>
+          <update_rate>0</update_rate>
+          <camera>
+            <horizontal_fov>0</horizontal_fov>
+            <image>
+              <width>0</width>
+              <height>0</height>
+              <format>R8G8B8</format>
+            </image>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+
+    <plugin name="weird_plugin" filename="nonexistent_plugin.so">
+      <performer name="performer_unknown">
+        <ref>weird_sphere</ref>
+        <geometry>
+          <plane>
+            <normal>1 0 0</normal>
+            <d>4</d>
+          </plane>
+        </geometry>
+      </performer>
+    </plugin>
+
+  </world>
+</sdf>

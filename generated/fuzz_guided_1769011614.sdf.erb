@@ -1,0 +1,62 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="trigger_assertion">
+    <static>true</static>
+    <link name="link_1">
+      <collision name="collision_1">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <link name="link_2">
+      <collision name="collision_2">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="joint_1" type="fixed">
+      <parent>link_1</parent>
+      <child>link_2</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <upper>0</upper>
+          <lower>0</lower>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+  <plugin name="collision_plugin" filename="libgazebo_ros_api_plugin.so">
+    <body_names>
+      <body>link_1</body>
+      <body>link_2</body>
+    </body_names>
+    <body_id>1</body_id>
+  </plugin>
+  <plugin name="collision_plugin_duplicate" filename="libgazebo_ros_api_plugin.so">
+    <body_names>
+      <body>link_2</body>
+      <body>link_1</body>
+    </body_names>
+    <body_id>1</body_id> <!-- Deliberately duplicate body ID -->
+  </plugin>
+</sdf>

@@ -1,0 +1,95 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <model name="chaos_model">
+      <link name="chaos_link">
+        <sensor name="altimeter" type="altimeter">
+          <always_on>0</always_on>
+          <update_rate>-10</update_rate>
+          <topic>chaos_altimeter</topic>
+          <altimeter>
+            <vertical_position>
+              <noise type="gaussian">
+                <mean>1000.0</mean>
+                <stddev>-0.2</stddev>
+              </noise>
+            </vertical_position>
+            <vertical_velocity>
+              <noise type="gaussian">
+                <mean>-200.0</mean>
+                <stddev>1000.0</stddev>
+              </noise>
+            </vertical_velocity>
+          </altimeter>
+        </sensor>
+        <sensor name="custom_odometer" type="custom" gz:type="odometer">
+          <always_on>1</always_on>
+          <update_rate>0</update_rate>
+          <topic>chaos_odometer</topic>
+          <gz:odometer>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>-5.0</stddev>
+            </noise>
+          </gz:odometer>
+        </sensor>
+        <sensor name="weird_imu" type="imu">
+          <always_on>1</always_on>
+          <update_rate>1000</update_rate>
+          <topic>weird_imu</topic>
+          <imu>
+            <orientation>
+              <noise type="none"/>
+            </orientation>
+            <angular_velocity>
+              <noise type="gaussian">
+                <mean>999999.0</mean>
+                <stddev>99999.0</stddev>
+              </noise>
+            </angular_velocity>
+            <linear_acceleration>
+              <noise type="gaussian">
+                <mean>-99999.0</mean>
+                <stddev>99999.0</stddev>
+              </noise>
+            </linear_acceleration>
+          </imu>
+        </sensor>
+        <sensor name="nonsensical_camera" type="camera">
+          <always_on>1</always_on>
+          <update_rate>100</update_rate>
+          <topic>nonsensical_camera</topic>
+          <camera>
+            <horizontal_fov>3.14</horizontal_fov>
+            <image>
+              <width>0</width>
+              <height>0</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>-0.1</near>
+              <far>100000.0</far>
+            </clip>
+            <noise>
+              <type>gaussian</type>
+              <mean>-100000.0</mean>
+              <stddev>100000.0</stddev>
+            </noise>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

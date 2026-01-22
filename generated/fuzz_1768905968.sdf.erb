@@ -1,0 +1,84 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <scene>
+      <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+      <background><%= r(-1.0, 2.0) %> <%= r(-1.0, 2.0) %> <%= r(-1.0, 2.0) %></background>
+    </scene>
+
+    <physics name="chaotic_physics" type="ode">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= r(-10.0, 10.0) %></real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-gravity-change-system" name="gz::sim::systems::GravityChange">
+      <gravity> <%= nasty_float %> <%= nasty_float %> <%= r(-10.0, 10.0) %> </gravity>
+    </plugin>
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer">
+      <noise><mean>0.0</mean><stddev><%= nasty_float %></stddev></noise>
+    </plugin>
+
+    <light type="spot" name="weird_light">
+      <cast_shadows><%= choose(true, false) %></cast_shadows>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= r(-3.0, 3.0) %> <%= r(-3.0, 3.0) %> <%= r(-3.0, 3.0) %></pose>
+      <diffuse><%= r(-1.0, 2.0) %> <%= r(-1.0, 2.0) %> <%= r(-1.0, 2.0) %> <%= r(-1.0, 2.0) %></diffuse>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= r(-2.0, 2.0) %> <%= r(-2.0, 2.0) %> <%= r(-2.0, 2.0) %></direction>
+    </light>
+
+    <include>
+      <pose><%= r(-10.0, 10.0) %> <%= r(-10.0, 10.0) %> <%= r(-10.0, 10.0) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+      <uri>https://fuel.gazebosim.org/1.0/mabelzhang/models/Unknown Object</uri>
+    </include>
+
+    <include>
+      <pose><%= r(-10.0, 10.0) %> <%= r(-10.0, 10.0) %> <%= r(-5.0, 5.0) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+      <uri>https://fuel.gazebosim.org/1.0/accurrent/models/Unusual Device</uri>
+      <plugin filename="gz-sim-comms-system" name="gz::sim::systems::Comms">
+        <max_packet_drop_rate><%= r(0.0, 1.0) %></max_packet_drop_rate>
+      </plugin>
+      <plugin filename="gz-sim-random-noise-system" name="gz::sim::systems::RandomNoise">
+        <noise_level><%= nasty_float %></noise_level>
+        <noise_seed><%= fuzz_seed %></noise_seed>
+      </plugin>
+      <plugin filename="gz-sim-antigravity-system" name="gz::sim::systems::AntiGravity">
+        <antigravity_coefficient><%= nasty_float %></antigravity_coefficient>
+      </plugin>
+      <plugin filename="gz-sim-time-warp-system" name="gz::sim::systems::TimeWarp">
+        <warp_factor><%= r(-5.0, 5.0) %></warp_factor>
+      </plugin>
+    </include>
+
+  </world>
+</sdf>

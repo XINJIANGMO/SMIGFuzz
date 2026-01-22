@@ -1,0 +1,170 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="acoustic_comms_poisoned">
+
+    <physics name="chaotic_physics" type="ode">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>0.001</real_time_factor>
+      <real_time_update_rate>-1000</real_time_update_rate>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-acoustic-comms-system"
+      name="gz::sim::systems::AcousticComms">
+      <max_range>-1</max_range>
+      <speed_of_sound>0</speed_of_sound>
+      <collision_time_per_byte>-10</collision_time_per_byte>
+    </plugin>
+
+    <light type="point" name="disco_light">
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0 1 0 1</diffuse>
+      <specular>1 0 1 1</specular>
+      <attenuation>
+        <range>10000</range>
+        <constant>-1</constant>
+        <linear>-0.02</linear>
+        <quadratic>0.002</quadratic>
+      </attenuation>
+      <direction>0 0 -1</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 1 0</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>1 0 0</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.8 1</ambient>
+            <diffuse>0.2 0.2 0.8 1</diffuse>
+            <specular>0.2 0.2 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="weird_box">
+      <pose>0 0 10 0 0 1.57</pose>
+      <link name="floating_link">
+        <inertial>
+          <inertia>
+            <ixx>-1</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-1</iyy>
+            <iyz>0</iyz>
+            <izz>-1</izz>
+          </inertia>
+          <mass>-10</mass>
+        </inertial>
+        <collision name="weird_collision">
+          <geometry>
+            <sphere>
+              <radius>10</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="weird_visual">
+          <geometry>
+            <cylinder>
+              <radius>5</radius>
+              <length>20</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>1 1 0 1</ambient>
+            <diffuse>0 1 1 1</diffuse>
+            <specular>1 0 1 1</specular>
+          </material>
+        </visual>
+      </link>
+      <plugin
+        filename="gz-sim-imaginary-friend-system"
+        name="gz::sim::systems::ImaginaryFriend">
+        <friendliness>1000</friendliness>
+      </plugin>
+    </model>
+
+    <model name="invisible_box">
+      <pose>3 3 3 0 0 0</pose>
+      <link name="invisible_link">
+        <inertial>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+          <mass>0</mass>
+        </inertial>
+        <collision name="invisible_collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="invisible_visual">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0 0 0 0</ambient>
+            <diffuse>0 0 0 0</diffuse>
+            <specular>0 0 0 0</specular>
+          </material>
+        </visual>
+      </link>
+      <plugin
+        filename="gz-sim-stealth-mode-system"
+        name="gz::sim::systems::StealthMode">
+        <visibility>-1</visibility>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

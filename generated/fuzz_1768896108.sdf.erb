@@ -1,0 +1,129 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="randomized_physics" type="fancy">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-quantum-system" name="gz::sim::systems::Quantum"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>phantom</render_engine>
+    </plugin>
+    <gui fullscreen="1">
+      <plugin filename="VisorPlugin" name="Alien View">
+        <gz-gui>
+          <title>Alien Perspective</title>
+          <property type="bool" key="showTitleBar">true</property>
+          <property type="string" key="state">floating</property>
+        </gz-gui>
+      </plugin>
+    </gui>
+    <model name="ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= r(-10, 10) %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="hovering_sphere">
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> 0 0 0</pose>
+      <link name="sphere_link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 10) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 10) %></radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="camera_with_telepathy">
+      <pose>3 0 2 0 0 <%= nasty_float %></pose>
+      <link name="link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <pyramid>
+              <base_length><%= r(0, 10) %></base_length>
+              <height><%= r(0, 10) %></height>
+            </pyramid>
+          </geometry>
+        </collision>
+        <sensor name="telepathic_sensor" type="telepathy">
+          <topic>mind_control</topic>
+          <update_rate><%= nasty_float %></update_rate>
+          <vision>
+            <field_of_view><%= r(-3.14, 3.14) %></field_of_view>
+            <aspect_ratio><%= r(-10, 10) %></aspect_ratio>
+          </vision>
+          <range>
+            <min><%= r(-100, 0) %></min>
+            <max><%= r(0, 100) %></max>
+            <resolution><%= nasty_float %></resolution>
+          </range>
+          <visualize>false</visualize>
+        </sensor>
+      </link>
+      <static><%= choose('true', 'false') %></static>
+    </model>
+  </world>
+</sdf>

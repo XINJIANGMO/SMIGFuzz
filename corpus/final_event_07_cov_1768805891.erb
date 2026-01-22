@@ -1,0 +1,159 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version='1.0'?>
+<sdf version='1.6'>
+
+  <world name='final_event_07_poisoned'>
+    <physics name="chaotic_physics" type="ode">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>1000.0</real_time_factor>
+      <gravity>1000 0 0</gravity>
+    </physics>
+
+    <scene>
+      <ambient>1.0 0.0 0.0 1</ambient>
+      <background>0 1 0 1</background>
+      <sky>
+        <clouds>
+          <speed>100.0</speed>
+          <humidity>0.99</humidity>
+          <mean_size>0.001</mean_size>
+        </clouds>
+      </sky>
+      <grid>true</grid>
+      <origin_visual>true</origin_visual>
+    </scene>
+
+    <atmosphere type="adiabatic">
+      <temperature>-1000</temperature>
+      <temperature_gradient>-1.0</temperature_gradient>
+    </atmosphere>
+
+    <include>
+      <uri>https://fuel.gzrobotics.org/1.0/openrobotics/models/Finals Staging Area</uri>
+      <name>staging_area</name>
+      <pose>-100 0 1000 0 0 -3.14159</pose>
+    </include>
+
+    <include>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Fiducial</uri>
+      <name>base_station_inverted</name>
+      <pose>-3000 0 0 3.14159 0 0</pose>
+    </include>
+
+    <include>
+      <name>tile_chaos</name>
+      <uri>https://fuel.gzrobotics.org/1.0/openrobotics/models/Tunnel Tile Blocker</uri>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <model name="dynamic_rocks_explosion">
+      <pose>0 0 0 0 0 0</pose>
+      <static>true</static>
+      <link name="explosive_link">
+        <collision name="explosive_collision">
+          <geometry>
+            <sphere>
+              <radius>100</radius>
+            </sphere>
+          </geometry>
+          <surface>
+            <bounce>
+              <restitution_coefficient>10</restitution_coefficient>
+            </bounce>
+          </surface>
+        </collision>
+        <visual name="explosive_visual">
+          <geometry>
+            <sphere>
+              <radius>100</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <specular>1 1 1 1</specular>
+          </material>
+        </visual>
+      </link>
+      <plugin filename="gz-sim-force-system.so" name="gz::sim::systems::Force">
+        <force>1000000 1000000 1000000</force>
+        <torque>10000 10000 10000</torque>
+      </plugin>
+    </model>
+
+    <wind>
+      <linear_velocity>0 1000 0</linear_velocity>
+    </wind>
+
+    <plugin name="gz::sim::systems::WindEffects" filename="gz-sim-wind-effects-system.so">
+      <horizontal>
+        <magnitude>
+          <time_for_rise>0.1</time_for_rise>
+          <sin>
+            <amplitude_percent>100</amplitude_percent>
+            <period>0.1</period>
+          </sin>
+          <noise type="gaussian">
+           <mean>100</mean>
+           <stddev>100</stddev>
+          </noise>
+        </magnitude>
+        <direction>
+          <time_for_rise>0.1</time_for_rise>
+          <sin>
+            <amplitude>100</amplitude>
+            <period>0.1</period>
+          </sin>
+          <noise type="gaussian">
+           <mean>100</mean>
+           <stddev>100</stddev>
+          </noise>
+        </direction>
+      </horizontal>
+      <vertical>
+        <noise type="gaussian">
+         <mean>100</mean>
+         <stddev>100</stddev>
+        </noise>
+      </vertical>
+    </plugin>
+
+    <model name="illusionary_wall">
+      <pose>0 0 0 0 0 0</pose>
+      <static>false</static>
+      <link name="invisible_link">
+        <collision name="invisible_collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="invisible_visual">
+          <geometry>
+            <box>
+              <size>1 0 10000</size>
+            </box>
+            <material>
+              <ambient>0 0 0 0</ambient>
+              <diffuse>0 0 0 0</diffuse>
+              <specular>0 0 0 0</specular>
+            </material>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

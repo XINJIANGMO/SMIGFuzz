@@ -1,0 +1,142 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="thruster">
+
+    <physics name="chaotic" type="none">
+      <real_time_factor>-1</real_time_factor> <!-- Nonsensical negative time factor -->
+    </physics>
+
+    <gravity>1000 1000 1000</gravity> <!-- Extreme gravity values -->
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <max_step_size>0</max_step_size> <!-- Zero step size -->
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-wind-effect-system"
+      name="gz::sim::systems::WindEffect">
+      <wind_velocity>100 100 100</wind_velocity> <!-- High wind velocity for chaos -->
+    </plugin>
+
+    <light type="point" name="strange_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>1000 1000 1000 0 0 0</pose> <!-- Light at a distant position -->
+      <diffuse>2 2 2 2</diffuse> <!-- Intensity beyond the normal range -->
+      <specular>1.5 1.5 1.5 1</specular>
+      <attenuation>
+        <range>0</range> <!-- Zero range for light -->
+        <constant>0.01</constant>
+        <linear>0.1</linear>
+        <quadratic>1</quadratic>
+      </attenuation>
+      <direction>0 0 1</direction>
+    </light>
+
+    <model name="submarine">
+      <link name="main_body">
+        <pose>0 0 0 0 3.14 0</pose> <!-- Flipped orientation -->
+        <inertial>
+          <mass>-100</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>-33.89</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-33.89</iyy>
+            <iyz>0</iyz>
+            <izz>-1.125</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>-0.5</radius> <!-- Negative radius -->
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+
+      <link name="propeller">
+        <pose>1.05 0 0 0 0 0</pose> <!-- Reversed location -->
+        <inertial>
+          <mass>0</mass> <!-- Zero mass -->
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <length>0</length> <!-- Zero length -->
+              <radius>0</radius> <!-- Zero radius -->
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="hyper_joint" type="ball">
+        <parent>main_body</parent>
+        <child>propeller</child>
+        <axis>
+          <xyz>0 0 0</xyz> <!-- Zero axis direction -->
+          <limit>
+            <lower>-1e+20</lower>
+            <upper>1e+20</upper>
+            <effort>-1e6</effort> <!-- Negative effort -->
+            <velocity>-1e6</velocity> <!-- Negative velocity limit -->
+          </limit>
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-thruster-system"
+        name="gz::sim::systems::Thruster">
+        <namespace>chaos_thruster</namespace>
+        <joint_name>hyper_joint</joint_name>
+        <thrust_coefficient>-0.005</thrust_coefficient> <!-- Negative coefficient -->
+        <fluid_density>-950</fluid_density> <!-- Negative fluid density -->
+        <propeller_diameter>-0.25</propeller_diameter> <!-- Negative diameter -->
+        <velocity_control>false</velocity_control>
+        <max_thrust_cmd>-300</max_thrust_cmd> <!-- Negative thrust -->
+        <min_thrust_cmd>-100</min_thrust_cmd> <!-- Negative minimum thrust -->
+        <topic>chaotic_thrust</topic>
+      </plugin>
+
+      <plugin filename="gz-sim-linearbatteryplugin-system"
+      name="gz::sim::systems::LinearBatteryPlugin">
+      <battery_name>chaotic_battery</battery_name>
+      <voltage>0</voltage> <!-- Zero voltage -->
+      <open_circuit_voltage_constant_coef>-14.4</open_circuit_voltage_constant_coef> <!-- Negative voltage coefficient -->
+      <initial_charge>-0.0001</initial_charge> <!-- Negative initial charge -->
+      <capacity>-400</capacity> <!-- Negative capacity -->
+      <resistance>-0.003064</resistance> <!-- Negative resistance -->
+      <power_load>-28.8</power_load> <!-- Negative power load -->
+      <enable_recharge>false</enable_recharge> <!-- Disabling recharge -->
+      <recharge_by_topic>false</recharge_by_topic>
+      <charging_time>-42.1</charging_time> <!-- Negative charging time -->
+    </plugin>
+    </model>
+
+  </world>
+</sdf>

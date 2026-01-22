@@ -1,0 +1,38 @@
+<sdf version="1.6">
+  <world name="default">
+    <plugin name="example_plugin" filename="libexample_plugin.so">
+      <fields>
+        <header>SDF Example Plugin</header>
+        <x>1.0</x>
+        <y>2.0</y>
+        <z>3.0</z>
+      </fields>
+    </plugin>
+    <model name="simple_model">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 -0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>-0.5 0.5 -1</direction>
+    </light>
+  </world>
+</sdf>

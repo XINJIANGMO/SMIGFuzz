@@ -1,0 +1,188 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY, -Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+
+    <physics type="bullet">
+      <bullet>
+        <solver>
+          <iters><%= choose(1, 10, 100, 1000) %></iters>
+          <sor><%= nasty_float %></sor>
+        </solver>
+      </bullet>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+
+    <model name="chaos_tire">
+      <pose>0 0 0.5 <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+
+      <link name="wild_wheel">
+        <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <collision name="wild_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <surface>
+            <contact>
+              <bullet>
+                <soft_cfm><%= nasty_float %></soft_cfm>
+                <soft_erp><%= nasty_float %></soft_erp>
+              </bullet>
+            </contact>
+            <friction>
+              <bullet>
+                <mu><%= nasty_float %></mu>
+                <mu2><%= nasty_float %></mu2>
+                <fdir1><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></fdir1>
+              </bullet>
+            </friction>
+          </surface>
+        </collision>
+
+        <visual name="chaos_visual">
+          <pose>0 0 <%= nasty_float %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= choose("0 0 0 0", "NaN NaN NaN NaN") %></ambient>
+            <diffuse><%= choose("0 0 0 0", "NaN NaN NaN NaN") %></diffuse>
+            <specular><%= choose("0 0 0 0", "NaN NaN NaN NaN") %></specular>
+          </material>
+        </visual>
+
+        <% # Introducing unusual plugins and sensors %>
+        <sensor name="contact_sensor" type="contact">
+          <always_on>true</always_on>
+          <update_rate>50</update_rate>
+        </sensor>
+        <plugin
+          filename="libcontact_plugin.so"
+          name="contact_plugin">
+          <contact>
+            <collision>wild_collision</collision>
+          </contact>
+        </plugin>
+      </link>
+
+      <joint type="ball" name="chaos_joint">
+        <parent>wild_wheel</parent>
+        <child>wild_wheel</child>
+        <axis>
+          <xyz><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></xyz>
+        </axis>
+      </joint>
+    </model>
+
+    <model name="chaos_drum">
+      <pose>0 0 -4.0 <%= r(-3.14, 3.14) %> 0 0</pose>
+
+      <link name="chaos_link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        
+        <collision name="chaos_collision">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+          <surface>
+            <contact>
+              <bullet>
+                <soft_cfm><%= nasty_float %></soft_cfm>
+                <soft_erp><%= nasty_float %></soft_erp>
+              </bullet>
+            </contact>
+            <friction>
+              <bullet>
+                <mu><%= nasty_float %></mu>
+                <mu2><%= nasty_float %></mu2>
+              </bullet>
+            </friction>
+          </surface>
+        </collision>
+
+        <visual name="chaos_visual">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+
+        <!-- Introducing chaos by adding numerous sensory elements -->
+        <% 500.times do |i| %>
+        <sensor name='chaos_sensor<%= i %>' type='<%= choose("ray", "imu", "camera") %>'>
+          <always_on><%= choose("true", "false") %></always_on>
+          <update_rate><%= nasty_float %></update_rate>
+        </sensor>
+        <% end %>
+        
+      </link>
+
+      <joint type="revolute" name="chaos_world_joint">
+        <parent>world</parent>
+        <child>chaos_link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+        </axis>
+      </joint>
+    </model>
+
+  </world>
+</sdf>

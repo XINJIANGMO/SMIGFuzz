@@ -1,0 +1,133 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin
+      filename="gz-sim-random-noise-system"
+      name="gz::sim::systems::RandomNoise">
+      <noise_type>high_frequency</noise_type>
+      <intensity>50</intensity>
+    </plugin>
+    <light type="spot" name="mystic_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>5 5 15 0 0 0</pose>
+      <diffuse>0.2 0.2 1 1</diffuse>
+      <specular>1 0.5 0.5 1</specular>
+      <attenuation>
+        <range>500</range>
+        <constant>0.1</constant>
+        <linear>0.05</linear>
+        <quadratic>0.01</quadratic>
+      </attenuation>
+      <direction>0.5 -0.3 -0.7</direction>
+    </light>
+    <model name="chaotic_model">
+      <pose>0 0 0 0 3.14 0</pose>
+      <link name="unstable_base">
+        <pose>0.0 0.0 0.0 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx>-5</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-5</iyy>
+            <iyz>0</iyz>
+            <izz>-10</izz>
+          </inertia>
+          <mass>-50.0</mass>
+        </inertial>
+        <visual name="unstable_visual">
+          <pose>0.0 0.0 0.5 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+        </visual>
+        <collision name="unstable_collision">
+          <pose>0.0 0.0 0.5 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+      <link name="chaotic_rotor">
+        <pose>0.0 0.0 0.2 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx>0.1</ixx>
+            <ixy>0.05</ixy>
+            <ixz>0.05</ixz>
+            <iyy>0.1</iyy>
+            <iyz>0.05</iyz>
+            <izz>0.02</izz>
+          </inertia>
+          <mass>2.0</mass>
+        </inertial>
+        <visual name="chaotic_visual">
+          <geometry>
+            <cylinder>
+              <radius>0.1</radius>
+              <length>1.0</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>1 0 0 0.5</ambient>
+            <diffuse>0 1 0 0.5</diffuse>
+          </material>
+        </visual>
+        <collision name="chaotic_collision">
+          <geometry>
+            <cylinder>
+              <radius>0.1</radius>
+              <length>1.0</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name="chaotic_fixed" type="ball">
+        <parent>world</parent>
+        <child>unstable_base</child>
+      </joint>
+
+      <joint name="chaotic_j1" type="prismatic">
+        <pose>0 0 0 0 0 0</pose>
+        <parent>unstable_base</parent>
+        <child>chaotic_rotor</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <dynamics>
+            <damping>-0.2</damping>
+          </dynamics>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-chaos-controller-system"
+        name="gz::sim::systems::ChaosController">
+        <joint_name>chaotic_j1</joint_name>
+        <topic>chaotic_cmd</topic>
+        <p_gain>100</p_gain>
+        <i_gain>-0.5</i_gain>
+        <d_gain>50</d_gain>
+        <i_max>100</i_max>
+        <i_min>-100</i_min>
+        <cmd_max>5000</cmd_max>
+        <cmd_min>-5000</cmd_min>
+      </plugin>
+    </model>
+  </world>
+</sdf>

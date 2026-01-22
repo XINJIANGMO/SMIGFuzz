@@ -1,0 +1,28 @@
+<sdf version="1.6">
+  <model name="vertical_controller_model">
+    <static>true</static>
+    <link name="base_link">
+      <pose>0 0 0 0 0 0</pose>
+      <collision name="base_collision">
+        <geometry>
+          <box>
+            <size>1 1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="base_visual">
+        <geometry>
+          <box>
+            <size>1 1 0.1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <plugin name="VerticalPositionController" filename="libVerticalPositionController.so">
+      <header>Vertical Position Controller Plugin</header>
+      <vertical_position>0.0</vertical_position>
+      <vertical_velocity>0.0</vertical_velocity>
+      <vertical_reference>10.0</vertical_reference>
+    </plugin>
+  </model>
+</sdf>

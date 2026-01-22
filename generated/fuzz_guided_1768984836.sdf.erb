@@ -1,0 +1,93 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To target the specified assertion in the `DynamicJointConstraint` class, we focus on ensuring that a `dynamics::BodyNode` can be `nullptr`. In the context of SDF, this typically involves ensuring that the model elements related to body nodes are either missing or improperly defined. The following ERB template is modified to keep the SDF structure valid while injecting conditions that might lead to a `nullptr` body node in the DART system:
+
+```erb
+<%
+  # Ensure the environment and basic functions are setup
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+
+  def choose(*args)
+    args.sample
+  end
+
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="unrealistic" type="<%= choose('ode', 'bullet', 'dart') %>">
+      <real_time_factor><%= choose(0, -10, 100000) %></real_time_factor>
+      <max_step_size><%= nasty_float %></max_step_size>
+      <gravity><%= choose('-9.8 -9.8 -9.8', '9.8 0 0', '0 0 0') %></gravity>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <contacts>
+        <include_entity_names><%= choose('true', 'false') %></include_entity_names>
+        <contact_max_contacts><%= choose(100, 100000, -100) %></contact_max_contacts>
+      </contacts>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-contact-system"
+      name="gz::sim::systems::Contact">
+      <contact_surface_thickness><%= choose(0.01, nasty_float) %></contact_surface_thickness>
+    </plugin>
+
+    <!-- Model with missing link to trigger nullptr -->
+    <model name="strange_model">
+      <pose><%= choose('0 0 100 0 0 0', '-100 -100 -100 0 0 0') %></pose>
+      <!-- Intentionally missing link element -->
+    </model>
+
+    <!-- Another model with more explicit incorrect configuration -->
+    <model name="weird_box">
+      <static><%= choose(0, 1) %></static>
+      <pose><%= choose('0 0 0 0 0 0', '1000 1000 1000 0 0 0') %></pose>
+      <link name="link">
+        <collision name="collision_weird_box">
+          <geometry>
+            <box>
+              <size><%= choose('100 100 100', '-100 -100 -100') %></size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size><%= choose('100 100 100', '-100 -100 -100') %></size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
+```
+
+### Key Modifications:
+1. **Missing Link in `strange_model`**: The `strange_model` lacks the `<link>` element, which is crucial for defining a `BodyNode`. This can lead to a `nullptr` being passed when a `DynamicJointConstraint` is created for this model.
+
+2. **Maintained Valid XML Syntax**: The structure remains valid XML, avoiding syntax errors while ensuring logical breaks in the expected model definition.
+
+3. **Potential NaNs and Extremes in Configurations**: These are used to trigger potential unexpected behaviors around things like physics calculations, though the main focus is on the missing link.
+
+This setup is intended to create a condition where one or both body nodes in the constraint creation might be `nullptr`, triggering the targeted assertion.

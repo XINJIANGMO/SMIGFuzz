@@ -1,0 +1,87 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.9">
+  <world name="example_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <model name="box_model">
+      <static>false</static>
+      <link name="link">
+        <inertial>
+          <mass>-1.0</mass> <!-- Negative mass, physically impossible -->
+          <inertia>
+            <ixx>NaN</ixx> <!-- Non-numerical value -->
+            <iyy>Inf</iyy> <!-- Infinite inertia -->
+            <izz>-Inf</izz> <!-- Negative infinite inertia -->
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size> <!-- Zero size box, nonphysical -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>Inf 1 -1</size> <!-- Infinite and negative size -->
+            </box>
+          </geometry>
+          <material>
+            <ambient>1e308 1e308 1e308 1</ambient> <!-- Very large ambient color values -->
+            <diffuse>-1 -1 -1 1</diffuse> <!-- Negative diffuse values -->
+            <specular>NaN NaN NaN 1</specular> <!-- Non-numerical specular values -->
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <physics type="ode">
+      <max_step_size>1e-320</max_step_size> <!-- Extremely small step size -->
+      <real_time_factor>-1</real_time_factor> <!-- Negative real time factor -->
+      <real_time_update_rate>Inf</real_time_update_rate> <!-- Infinite update rate -->
+    </physics>
+
+    <gui>
+      <camera name="user_camera">
+        <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Non-numerical pose -->
+        <view_controller>orbit</view_controller>
+      </camera>
+    </gui>
+
+    <scene>
+      <ambient>1e308 1e308 1e308 1</ambient> <!-- Extremely large ambient lighting -->
+      <background>NaN NaN NaN 1</background> <!-- Non-numerical background color -->
+    </scene>
+
+    <light type="directional" name="sun_light">
+      <cast_shadows>false</cast_shadows> <!-- Potential contradiction with sun -->
+      <pose>Inf 0 -Inf 0 0 0</pose> <!-- Infinite and negative infinite position -->
+      <diffuse>NaN NaN NaN 1</diffuse> <!-- Non-numerical diffuse light -->
+      <specular>1e-320 1e-320 1e-320 1</specular> <!-- Extremely small specular values -->
+      <attenuation>
+        <range>-1000</range> <!-- Negative range -->
+        <constant>1.1</constant> <!-- Greater than 1 constant -->
+        <linear>-0.01</linear> <!-- Negative linear attenuation -->
+        <quadratic>NaN</quadratic> <!-- Non-numerical quadratic attenuation -->
+      </attenuation>
+      <direction>NaN NaN NaN</direction> <!-- Non-numerical direction -->
+    </light>
+  </world>
+</sdf>

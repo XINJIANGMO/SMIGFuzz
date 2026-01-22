@@ -1,0 +1,99 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic world">
+    <physics name="chaos_physics" type="custom">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-thermal-camera"
+      name="gz::sim::systems::ThermalCamera">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-depth-camera"
+      name="gz::sim::systems::DepthCamera">
+    </plugin>
+
+    <scene>
+      <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+      <background><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %></background>
+    </scene>
+
+    <light type="spotlight" name="erratic light">
+      <cast_shadows><%= [true, false].sample %></cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+      <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+      <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+      <attenuation>
+        <range><%= r(-1000, 1000) %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name="floating platform">
+      <static>false</static>
+      <link name="chaotic link">
+        <collision name="strange collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual anomaly">
+          <geometry>
+            <cylinder>
+              <radius><%= r(-1000, 1000) %></radius>
+              <length><%= r(-1000, 1000) %></length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> 0 0 1</ambient>
+            <diffuse><%= nasty_float %> 0 0 1</diffuse>
+            <specular><%= nasty_float %> 0 0 1</specular>
+          </material>
+        </visual>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= r(-1e3, 1e3) %></ixx>
+            <ixy><%= r(-1e3, 1e3) %></ixy>
+            <ixz><%= r(-1e3, 1e3) %></ixz>
+            <iyy><%= r(-1e3, 1e3) %></iyy>
+            <iyz><%= r(-1e3, 1e3) %></iyz>
+            <izz><%= r(-1e3, 1e3) %></izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+  </world>
+</sdf>

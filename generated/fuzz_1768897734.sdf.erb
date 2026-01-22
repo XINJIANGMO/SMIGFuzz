@@ -1,0 +1,89 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_save_world">
+    <physics name="unstable" type="simbody">
+      <real_time_factor><%= nasty_float() %></real_time_factor>
+      <gravity>0 0 <%= 10 * r() - 15 %></gravity>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <max_step_size><%= r() %></max_step_size>
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+      <update_rate><%= 1000 + 500 * r() %></update_rate>
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-thermal-system"
+      name="gz::sim::systems::Thermal">
+      <ambient_temperature><%= -273.15 + 500 * r() %></ambient_temperature>
+    </plugin>
+
+    <magnetic_field><%= r() %> <%= r() %> <%= r() %></magnetic_field>
+    <atmosphere type='<%= choose(['adiabatic', 'isothermal', 'custom']) %>'/>
+
+    <scene>
+      <ambient><%= r() %> <%= r() %> <%= r() %> <%= r() %></ambient>
+      <background><%= r() %> <%= r() %> <%= r() %> 1</background>
+      <shadows><%= choose(['true', 'false']) %></shadows>
+    </scene>
+
+    <physics type='<%= choose(['ode', 'bullet', 'simbody']) %>'>
+      <max_step_size><%= 0.001 * r() %></max_step_size>
+      <real_time_factor><%= r() %></real_time_factor>
+      <real_time_update_rate><%= 1000 + 100 * r() %></real_time_update_rate>
+    </physics>
+
+    <model name="inlineM1">
+      <pose><%= 20 * r() - 10 %> 0 0 0 0 0</pose>
+      <link name="body">
+        <sensor name="random_noise" type="gps">
+          <always_on>true</always_on>
+          <update_rate><%= 10 * r() %></update_rate>
+          <gps>
+            <position_sensing>
+              <horizontal_noise>0.1</horizontal_noise>
+              <vertical_noise>0.1</vertical_noise>
+            </position_sensing>
+          </gps>
+        </sensor>
+      </link>
+    </model>
+
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openroboticstest/models/backpack</uri>
+      <name>backpack1</name>
+      <pose><%= 5 * r() %> <%= 5 * r() %> 0 0 0 0</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openroboticstest/models/backpack</uri>
+      <name>backpack2</name>
+      <pose><%= 5 * r() %> <%= 5 * r() %> <%= 5 * r() %> 0.1 0.2 0.3</pose>
+    </include>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openroboticstest/models/backpack/3</uri>
+      <name>backpack3</name>
+      <pose><%= 5 * r() %> 0 0 0.1 0.2 0.3</pose>
+    </include>
+
+  </world>
+</sdf>

@@ -1,0 +1,57 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="m1">
+    <link name="link1">
+      <sensor name="camera1" type="thermal_camera">
+        <update_rate>-1000</update_rate> <!-- Negative update rate -->
+        <topic>/test/integration/ThermalCameraPlugin_imagesWithBuiltinSDF/image</topic>
+        <always_on>false</always_on>
+        <visualize>true</visualize>
+        <pose>0 0 0 0 0 0</pose>
+        <camera>
+          <horizontal_fov>3.14</horizontal_fov> <!-- Unusually large FOV -->
+          <image>
+            <width>1024</width> <!-- Increased resolution -->
+            <height>1024</height>
+            <format>R8G8B8</format> <!-- Changed format -->
+          </image>
+          <clip>
+            <near>100.0</near> <!-- Nonsensical near clip distance -->
+            <far>0.01</far> <!-- Nonsensical far clip distance -->
+          </clip>
+          <distortion>
+            <k1>-0.5</k1> <!-- Negative distortion coefficient -->
+            <k2>0.1</k2>
+            <k3>0.0</k3>
+            <p1>0.02</p1>
+            <p2>0.02</p2>
+            <center>0.5 0.5</center>
+          </distortion>
+        </camera>
+        <plugin name="random_plugin" filename="random_plugin.so">
+          <param>random_value</param> <!-- Arbitrary parameter -->
+        </plugin>
+      </sensor>
+      <collision name="collision1"> <!-- Rarely combines with sensors -->
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <gravity>0 0 10</gravity> <!-- Inverted gravity -->
+  </model>
+</sdf>

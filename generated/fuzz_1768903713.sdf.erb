@@ -1,0 +1,108 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="particle_emitters">
+
+    <physics name="1ms" type="ode">
+      <max_step_size>1e-308</max_step_size> <!-- Extremely small max step size -->
+      <real_time_factor>Inf</real_time_factor> <!-- Infinite real-time factor -->
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-particle-emitter-system"
+      name="gz::sim::systems::ParticleEmitter">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>NaN NaN NaN NaN</diffuse> <!-- Undefined color values -->
+      <specular>-0.5 -0.5 -0.5 -1</specular> <!-- Negative specular values -->
+      <attenuation>
+        <range>-1000</range> <!-- Negative range -->
+        <constant>1.1</constant> <!-- Greater than 1 constant -->
+        <linear>-0.01</linear> <!-- Negative linear attenuation -->
+        <quadratic>-0.001</quadratic> <!-- Negative quadratic attenuation -->
+      </attenuation>
+      <direction>0.0 0.0 0.0</direction> <!-- Zero direction vector -->
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>-100 -100</size> <!-- Negative size -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/fog generator</uri>
+    </include>
+
+    <model name="nested">
+      <static>false</static> <!-- Changed from true to false -->
+      <pose>20 20 0 0 0 0</pose>
+      <model name="fog_generator">
+        <link name="fog_link_nested">
+        <particle_emitter name="emitter" type="box">
+          <emitting>true</emitting>
+          <size>-10 -10 0</size> <!-- Negative size -->
+          <particle_size>0 0 0</particle_size> <!-- Zero particle size -->
+          <lifetime>-25</lifetime> <!-- Negative lifetime -->
+          <min_velocity>0.5</min_velocity> <!-- Greater than max velocity -->
+          <max_velocity>0.1</max_velocity> <!-- Less than min velocity -->
+          <scale_rate>-0.5</scale_rate> <!-- Negative scale rate -->
+          <rate>-5</rate> <!-- Negative rate -->
+          <material>
+            <diffuse>1.0 0.0 0.0</diffuse>
+            <specular>1.0 0.0 0.0</specular>
+          </material>
+        </particle_emitter>
+      </link>
+    </model>
+  </model>
+
+</world>
+</sdf>

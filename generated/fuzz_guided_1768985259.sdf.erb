@@ -1,0 +1,82 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion `DART_ASSERT(body1);`, we need to ensure that the body node in the joint does not exist. One way to achieve this is by referencing a non-existent link or model in the joint definition. Let's mutate the seed by altering the `parent` or `child` attribute of a joint to point to a non-existent link, which would result in the `body1` being `nullptr`.
+
+Here's the modified SDF:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="nested_model_world">
+    <model name="parent_model">
+      <model name="nested_model">
+        <pose>1 2 2  0 0 0</pose>
+        <link name="nested_link1">
+          <pose>3 1 1  0 0 1.5707</pose>
+          <collision name="nested_collision1">
+            <geometry>
+              <sphere>
+                <radius>2</radius>
+              </sphere>
+            </geometry>
+          </collision>
+        </link>
+        <link name="nested_link2">
+          <pose relative_to="nested_link1">0 1 0  1.5707 0 0</pose>
+          <collision name="nested_collision2">
+            <geometry>
+              <sphere>
+                <radius>2</radius>
+              </sphere>
+            </geometry>
+          </collision>
+        </link>
+        <joint name="nested_joint" type="revolute">
+          <parent>non_existent_link</parent> <!-- Mutation: Referencing a non-existent link -->
+          <child>nested_link2</child>
+          <axis>
+            <xyz expressed_in="nested_link1">1 0 0</xyz>
+          </axis>
+        </joint>
+      </model>
+      <link name="link1">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 2 3</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 2 3</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="joint1" type="revolute">
+        <parent>link1</parent>
+        <child>nested_model::nested_link1</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+        </axis>
+      </joint>
+    </model>
+  </world>
+</sdf>
+```
+
+In this modified SDF, the joint `nested_joint` has its `parent` set to `non_existent_link`, which is not defined anywhere in the model. This should result in the `body1` being `nullptr`, thereby triggering the assertion `DART_ASSERT(body1);`.

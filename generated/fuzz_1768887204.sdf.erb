@@ -1,0 +1,89 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.11">
+  <world name="chaos_world">
+    <physics name="unrealistic_physics" type="ode">
+      <max_step_size><%= nasty_float() %></max_step_size>
+      <real_time_factor><%= nasty_float() %></real_time_factor>
+      <gravity>0 -<%= r(0, 10) %> <%= nasty_float() %></gravity> <!-- Altered gravity -->
+    </physics>
+
+    <model name="bizarre_model">
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(0, 360) %> <%= r(0, 360) %> <%= r(0, 360) %></pose>
+      <link name="unconventional_link">
+        <inertial>
+          <mass>-<%= r(1, 100) %></mass> <!-- Negative mass -->
+          <inertia>
+            <ixx><%= nasty_float() %></ixx>
+            <iyy><%= nasty_float() %></iyy>
+            <izz><%= nasty_float() %></izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 <%= r(-1, 1) %></normal>
+              <size><%= r(0, 10) %> <%= r(0, 10) %></size>
+            </plane>
+          </geometry>
+        </collision>
+        <sensor name="sensor_<%= r(1, 100) %>" type="<%= choose('camera', 'ray', 'gps', 'rfid') %>">
+          <always_on>true</always_on>
+          <update_rate><%= nasty_float() %></update_rate>
+        </sensor>
+      </link>
+    </model>
+
+    <model name="dynamic_fluid">
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> 0 0 0</pose>
+      <link name="fluid_link">
+        <pose>0 0 0 0 0 0</pose>
+        <collision name="fluid_collision">
+          <geometry>
+            <mesh>
+              <uri>model://non_standard_object</uri>
+            </mesh>
+          </geometry>
+        </collision>
+        <sensor name="fluid_sensor" type="force_torque">
+          <visualize>true</visualize>
+          <noise>
+            <type>gaussian</type>
+            <mean>0</mean>
+            <stddev><%= r(0, 5) %></stddev>
+          </noise>
+        </sensor>
+      </link>
+    </model>
+
+    <include>
+      <uri>model://undefined_model</uri> <!-- Non-existent model -->
+    </include>
+
+    <include>
+      <uri>file://mimic_fast_slow_pendulums_world.sdf</uri>
+    </include>
+
+  </world>
+</sdf>

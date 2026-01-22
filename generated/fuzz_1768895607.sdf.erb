@@ -1,0 +1,106 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.9">
+  <world name="chaos_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://non_existent_model</uri>
+    </include>
+    <model name="chaotic_model">
+      <static>maybe</static>
+      <link name="link">
+        <pose>0 0 0.5 3.14159 -1.5708 0</pose>
+        <inertial>
+          <mass>-5</mass>
+          <inertia>
+            <ixx>1</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>1</iyy>
+            <iyz>0</iyz>
+            <izz>1</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius>1</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>1</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Invisible</name>
+            </script>
+          </material>
+        </visual>
+        <sensor type="camera" name="camera_sensor">
+          <always_on>true</always_on>
+          <update_rate>-10</update_rate>
+          <camera>
+            <horizontal_fov>360</horizontal_fov>
+            <image>
+              <width>1920</width>
+              <height>1080</height>
+              <format>R8G8B8</format>
+            </image>
+          </camera>
+        </sensor>
+      </link>
+      <link name="floating_link">
+        <pose>0 0 2 0 0 0</pose>
+        <collision name="floating_collision">
+          <geometry>
+            <cylinder>
+              <radius>0.5</radius>
+              <length>3</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <joint name="random_joint" type="revolute">
+          <parent>world</parent>
+          <child>floating_link</child>
+          <axis>
+            <xyz>0 1 0</xyz>
+            <limit>
+              <lower>1e-6</lower>
+              <upper>-1e6</upper>
+            </limit>
+          </axis>
+        </joint>
+      </link>
+    </model>
+    <plugin name="complex_plugin" filename="libcomplex_plugin.so">
+      <random_param>unexpected_value</random_param>
+      <another_param>
+        <nested_param>42</nested_param>
+      </another_param>
+    </plugin>
+    <physics type="ode">
+      <real_time_update_rate>-1000</real_time_update_rate>
+      <max_step_size>0.01</max_step_size>
+    </physics>
+  </world>
+</sdf>

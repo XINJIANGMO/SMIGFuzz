@@ -1,0 +1,185 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="complex_nesting_world">
+    <physics name="complex" type="ode">
+      <ode>
+        <solver>
+          <iterations>150</iterations>
+          <sor>1.3</sor>
+        </solver>
+        <constraints>
+          <cfm>0.00001</cfm>
+          <erp>0.2</erp>
+        </constraints>
+      </ode>
+    </physics>
+
+    <light type="directional" name="complex_sunlight">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 100 0.3 0.4 0</pose>
+      <diffuse>0.6 0.6 0.6 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <attenuation>
+        <range>2000</range>
+        <constant>0.8</constant>
+        <linear>0.02</linear>
+        <quadratic>0.0005</quadratic>
+      </attenuation>
+      <direction>1 1 -0.5</direction>
+    </light>
+
+    <model name="nested_model_1">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link_1">
+        <inertial>
+          <mass>5.0</mass>
+          <inertia>
+            <ixx>5</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>5</iyy>
+            <iyz>0</iyz>
+            <izz>5</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision_1">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual_1">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.8 0.2 0.2 1</ambient>
+            <diffuse>0.8 0.2 0.2 1</diffuse>
+            <specular>0.5 0.5 0.5 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <!-- Recursive Nesting -->
+      <model name="nested_model_2">
+        <pose>2 2 0 0 0 0</pose>
+        <link name="link_2">
+          <inertial>
+            <mass>-10.0</mass> <!-- Invalid mass -->
+            <inertia>
+              <ixx>2</ixx>
+              <ixy>0</ixy>
+              <ixz>0</ixz>
+              <iyy>2</iyy>
+              <iyz>0</iyz>
+              <izz>2</izz>
+            </inertia>
+          </inertial>
+          <collision name="collision_2">
+            <geometry>
+              <sphere>
+                <radius>0.3</radius>
+              </sphere>
+            </geometry>
+          </collision>
+          <visual name="visual_2">
+            <geometry>
+              <sphere>
+                <radius>0.3</radius>
+              </sphere>
+            </geometry>
+            <material>
+              <ambient>0.2 0.8 0.2 1</ambient>
+              <diffuse>0.2 0.8 0.2 1</diffuse>
+              <specular>0.5 0.5 0.5 1</specular>
+            </material>
+          </visual>
+        </link>
+
+        <model name="nested_model_3">
+          <pose>4 4 0 0 0 0</pose>
+          <link name="link_3">
+            <inertial>
+              <mass>1.5</mass>
+              <inertia>
+                <ixx>1</ixx>
+                <ixy>0</ixy>
+                <ixz>0</ixz>
+                <iyy>1</iyy>
+                <iyz>0</iyz>
+                <izz>1</izz>
+              </inertia>
+            </inertial>
+            <collision name="collision_3">
+              <geometry>
+                <cylinder>
+                  <radius>0.1</radius>
+                  <length>1.5</length>
+                </cylinder>
+              </geometry>
+            </collision>
+            <visual name="visual_3">
+              <geometry>
+                <cylinder>
+                  <radius>0.1</radius>
+                  <length>1.5</length>
+                </cylinder>
+              </geometry>
+              <material>
+                <ambient>0.2 0.2 0.8 1</ambient>
+                <diffuse>0.2 0.2 0.8 1</diffuse>
+                <specular>0.5 0.5 0.5 1</specular>
+              </material>
+            </visual>
+          </link>
+
+          <!-- Invalid Topology: Circular Reference -->
+          <joint name="joint_3_to_2" type="revolute">
+            <parent>link_3</parent>
+            <child>link_2</child>
+            <axis>
+              <xyz>0 0 1</xyz>
+              <limit>
+                <lower>-1.5708</lower>
+                <upper>1.5708</upper>
+              </limit>
+            </axis>
+          </joint>
+
+          <joint name="joint_2_to_1" type="revolute">
+            <parent>link_2</parent>
+            <child>link_1</child>
+            <axis>
+              <xyz>0 1 0</xyz>
+              <limit>
+                <lower>-1.5708</lower>
+                <upper>1.5708</upper>
+              </limit>
+            </axis>
+          </joint>
+        </model>
+      </model>
+    </model>
+
+    <include>
+      <uri>
+        https://fuel.gazebosim.org/1.0/chapulina/models/Heightmap Bowl
+      </uri>
+    </include>
+  </world>
+</sdf>

@@ -1,0 +1,31 @@
+<sdf version="1.9">
+  <world name="default">
+    <model name="example_model">
+      <static>false</static>
+      <link name="link">
+        <pose>0 0 0 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <plugin name="example_plugin" filename="libexample_plugin.so">
+        <header>example_header</header>
+        <position>0.0</position>
+        <velocity>0.0</velocity>
+        <normalized>1.0</normalized>
+      </plugin>
+    </model>
+    <gravity>0 0 -9.81</gravity>
+  </world>
+</sdf>

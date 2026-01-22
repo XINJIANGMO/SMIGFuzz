@@ -1,0 +1,94 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [Float::NAN, Float::INFINITY, -Float::INFINITY].sample
+  end
+%>
+
+<?xml version='1.0'?>
+<sdf version='1.7'>
+  <model name='subscale_model'>
+    <pose> 0 0 0 0 0 1.57 </pose>
+    <link name='fuselage'>
+      <inertial>
+        <mass><%= nasty_float() %></mass>
+        <inertia>
+          <iyy><%= nasty_float() %></iyy>
+          <ixy><%= nasty_float() %></ixy>
+          <ixx><%= nasty_float() %></ixx>
+          <ixz><%= nasty_float() %></ixz>
+          <iyz><%= nasty_float() %></iyz>
+          <izz><%= nasty_float() %></izz>
+        </inertia>
+        <pose><%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> -0 <%= r(-1e5, 1e5) %></pose>
+      </inertial>
+      <pose>0.010625 -0.006549 0 0 -0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>/home/harish/Downloads/FCA-Simulation-main/Stls/Fuselage (1).stl</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+
+    <link name='left_wing'>
+      <inertial>
+        <mass><%= nasty_float() %></mass>
+        <inertia>
+          <ixx><%= nasty_float() %></ixx>
+          <ixy><%= nasty_float() %></ixy>
+          <ixz><%= nasty_float() %></ixz>
+          <iyy><%= nasty_float() %></iyy>
+          <iyz><%= nasty_float() %></iyz>
+          <izz><%= nasty_float() %></izz>
+        </inertia>
+        <pose><%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> 0 -0 0</pose>
+      </inertial>
+      <pose><%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> 0 0 -0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>/home/harish/Downloads/FCA-Simulation-main/Stls/Left Wing.stl</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+
+    <joint name='right_aileron_joint' type='revolute'>
+      <parent>left_wing</parent>
+      <child>right_aileron</child>
+      <pose>50 31 14.8 0 <%= r(-1e5, 1e5) %> 0</pose>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <limit>
+          <lower><%= choose(-1e5, 1e5) %></lower>
+          <upper><%= choose(-1e5, 1e5) %></upper>
+          <velocity><%= nasty_float() %></velocity>
+          <effort><%= nasty_float() %></effort>
+        </limit>
+      </axis>
+    </joint>
+
+    <static>true</static>
+    <allow_auto_disable>false</allow_auto_disable>
+  </model>
+</sdf>

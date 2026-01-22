@@ -1,0 +1,111 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+    <gravity>0 0 100</gravity> <!-- Reverse gravity -->
+    <physics name="chaos_physics" type="ode">
+      <max_step_size>0.0001</max_step_size> <!-- Extremely small step size -->
+      <real_time_factor>100</real_time_factor> <!-- Unrealistically high real-time factor -->
+    </physics>
+    <plugin
+      filename="gz-sim-wind-system"
+      name="gz::sim::systems::Wind">
+      <param>Intense wind</param>
+    </plugin>
+    <plugin
+      filename="gz-sim-magnetometer-system"
+      name="gz::sim::systems::Magnetometer">
+    </plugin>
+
+    <spherical_coordinates>
+      <heading_deg>10000</heading_deg> <!-- Unreasonably high heading -->
+    </spherical_coordinates>
+
+    <model name="strange_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>1 0 0</normal> <!-- Abnormal plane orientation -->
+              <size>1000 1000</size> <!-- Larger than usual plane size -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere> <!-- Using sphere geometry instead of a plane -->
+              <radius>50</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.1 0.1 0.1 1</ambient> <!-- Dark ambient color -->
+            <diffuse>1 1 1 1</diffuse> <!-- Fully bright diffuse color -->
+            <specular>0 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="bizarre_imu_model">
+      <pose>0 0 10 0 0 3.14</pose> <!-- Suspended high in the air -->
+      <link name="weird_link">
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>-1</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>-0.001</ixx> <!-- Negative inertia components -->
+            <iyy>-0.002</iyy>
+            <izz>-0.003</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder> <!-- Using cylinder geometry -->
+              <radius>0.5</radius>
+              <length>2.0</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>0.5</radius>
+              <length>2.0</length>
+            </cylinder>
+          </geometry>
+        </visual>
+        <sensor name='imu_sensor_PANIC' type='imu'>
+          <topic>imu_test_PANIC</topic>
+          <update_rate>1000</update_rate> <!-- Extremely high update rate -->
+          <always_on>false</always_on> <!-- Sensor is off -->
+          <visualize>false</visualize> <!-- Sensor visualization off -->
+          <imu>
+            <orientation_reference_frame>
+              <localization>PANIC</localization> <!-- Nonexistent localization -->
+              <custom_rpy parent_frame='link'>0 3.14 1.57</custom_rpy>
+            </orientation_reference_frame>
+          </imu>
+        </sensor>
+        <sensor name='magnetometer_sensor' type='magnetometer'>
+          <topic>magnetometer_test</topic>
+          <update_rate>0.1</update_rate> <!-- Extremely low update rate -->
+          <always_on>true</always_on>
+          <visualize>true</visualize>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

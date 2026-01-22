@@ -1,0 +1,111 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_particles">
+
+    <physics name="chaotic_physics" type="ode">
+      <max_step_size>-0.01</max_step_size> <!-- Negative step size for chaos -->
+      <real_time_factor>100.0</real_time_factor> <!-- Unusually high real-time factor -->
+      <gravity>0 0 -100</gravity> <!-- Extreme gravity -->
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-particle-emitter-system"
+      name="gz::sim::systems::ParticleEmitter">
+    </plugin>
+    <plugin
+      filename="gz-sim-thruster-system"
+      name="gz::sim::systems::ThrusterControl"> <!-- Unusual combination -->
+    </plugin>
+
+    <light type="spot" name="chaos_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 50 0 0 0</pose>
+      <diffuse>0 1 0 1</diffuse> <!-- Green light -->
+      <specular>0 0 1 1</specular> <!-- Blue specular -->
+      <attenuation>
+        <range>0.1</range> <!-- Very small range -->
+        <constant>0.1</constant>
+        <linear>1.0</linear>
+        <quadratic>0.1</quadratic>
+      </attenuation>
+      <direction>0 0 -1</direction>
+    </light>
+
+    <model name="anti_gravity_plane">
+      <static>false</static> <!-- Non-static ground plane -->
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 -1</normal> <!-- Inverted normal -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 -1</normal>
+              <size>1000 1000</size> <!-- Enlarged size -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.2 1</ambient>
+            <diffuse>0.2 0.2 0.2 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/fog generator</uri>
+    </include>
+
+    <model name="nested_chaos">
+      <static>false</static>
+      <pose>-20 -20 10 0 0 0</pose> <!-- Model floating in the air -->
+      <model name="fog_generator_chaos">
+        <link name="fog_link_nested_chaos">
+          <particle_emitter name="emitter" type="sphere">
+            <emitting>true</emitting>
+            <size>0 0 0</size> <!-- No initial size -->
+            <particle_size>2 2 2</particle_size> <!-- Larger particles -->
+            <lifetime>1000</lifetime> <!-- Extremely long lifetime -->
+            <min_velocity>50</min_velocity> <!-- High velocity -->
+            <max_velocity>100</max_velocity> <!-- Even higher max velocity -->
+            <scale_rate>5</scale_rate> <!-- Rapid scaling -->
+            <rate>10000</rate> <!-- Very high emission rate -->
+            <material>
+              <diffuse>0.0 1.0 1.0</diffuse> <!-- Cyan particles -->
+              <specular>1.0 1.0 0.0</specular> <!-- Yellow specular -->
+            </material>
+          </particle_emitter>
+        </link>
+      </model>
+    </model>
+
+  </world>
+</sdf>

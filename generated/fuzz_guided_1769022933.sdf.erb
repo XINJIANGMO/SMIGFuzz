@@ -1,0 +1,85 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To violate the target assertion `DART_ASSERT(_lcp->findex[5] == -1);`, we need to create a scenario where `_lcp->findex[5]` is not `-1`. This often relates to the underlying joint constraints and their configurations. Here's how we can modify the SDF to potentially trigger the assertion failure:
+
+1. **Add a joint configuration** that could alter `_lcp->findex` state.
+2. **Manipulate physical parameters or joint settings** that might change how the constraint solver index is set.
+
+Below is a modified version of the seed SDF that introduces a revolute joint with specific properties:
+
+```xml
+<sdf version="1.6">
+  <world name="default">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Red</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+      <joint name="revolute_joint" type="revolute">
+        <parent>world</parent>
+        <child>link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>0</lower>
+            <upper>0</upper>
+          </limit>
+        </axis>
+      </joint>
+    </model>
+    <physics type="ode">
+      <gravity>0 0 -9.8</gravity>
+    </physics>
+  </world>
+</sdf>
+```
+
+### Explanation:
+- **Revolute Joint**: A `revolute_joint` is added with limits set to `0`, effectively locking rotation. This is poised to introduce a constraint on the system that might affect the `_lcp->findex` values, particularly if there's an implementation quirk or oversight.
+- **Parent Link**: The joint connects the `link` to the `world`, ensuring that the joint is active and affecting the simulation.
+
+The specific mutation targets a potential edge case where the constraint solver might not handle the joint limits correctly, causing the index to deviate from `-1`.

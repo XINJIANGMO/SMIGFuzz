@@ -1,0 +1,86 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="trigger_assertion_failure">
+    <link name="link_A">
+      <collision name="collision_A">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.01</ixx>
+          <iyy>0.01</iyy>
+          <izz>0.01</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="link_B">
+      <collision name="collision_B">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.01</ixx>
+          <iyy>0.01</iyy>
+          <izz>0.01</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+    <joint name="joint_AB" type="fixed">
+      <parent>link_A</parent>
+      <child>link_B</child>
+      <pose>0 0 0 0 0 0</pose>
+    </joint>
+    <!-- Introduce an extreme scenario with a contact surface parameter that leads to assertion failure -->
+    <contact>
+      <collision1>link_A::collision_A</collision1>
+      <collision2>link_B::collision_B</collision2>
+      <surface>
+        <friction>
+          <ode>
+            <frictionDirection1>0.0 0.0 0.0</frictionDirection1> <!-- Nasty float to disturb normal direction -->
+            <mu>0.0</mu> <!-- Zero friction coefficient -->
+            <mu2>0.0</mu2>
+          </ode>
+        </friction>
+        <bounce>
+          <restitution_coefficient>nasty_float</restitution_coefficient> <!-- Introduce NaN-like condition -->
+        </bounce>
+        <contact>
+          <ode>
+            <soft_cfm>nasty_float</soft_cfm> <!-- Another NaN-like condition to impact calculations -->
+            <soft_erp>nasty_float</soft_erp>
+          </ode>
+        </contact>
+      </surface>
+    </contact>
+  </model>
+</sdf>

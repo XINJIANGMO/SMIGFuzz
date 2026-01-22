@@ -1,0 +1,47 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="segfault_world">
+    <plugin filename="SampleSystem"
+            name="sample_system::SampleSystem">
+      <!-- Injecting extreme numerical values -->
+      <mass>0</mass> <!-- Zero mass -->
+      <inertia>
+        <ixx>0</ixx> <!-- Singularity in inertia -->
+        <iyy>0</iyy>
+        <izz>0</izz>
+      </inertia>
+      <friction>-5.0</friction> <!-- Negative friction -->
+      <damping>1e308</damping> <!-- Overflow in damping -->
+    </plugin>
+    <plugin filename="SampleSystem"
+            name="sample_system::SampleSystem2">
+      <!-- Testing edge cases in geometry -->
+      <geometry>
+        <box>
+          <size>1e308 1e308 1e308</size> <!-- Potential overflow -->
+        </box>
+      </geometry>
+      <!-- Testing extreme list counts -->
+      <points>
+        <point>0 0 0</point>
+        <point>0 0 0</point>
+        <!-- Repeat excessively -->
+        <% for i in (1..10000) %>
+          <point><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></point>
+        <% end %>
+      </points>
+    </plugin>
+  </world>
+</sdf>

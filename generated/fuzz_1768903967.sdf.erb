@@ -1,0 +1,86 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <model name="chaotic_model">
+    <static>false</static>
+    <link name="link_chaos">
+      <inertial>
+        <mass>-0.1</mass> <!-- Negative mass -->
+        <inertia>
+          <ixx>-0.1</ixx> <!-- Unusual negative inertia -->
+          <iyy>9999.9</iyy> <!-- Extremely high inertia -->
+          <izz>0.1</izz>
+          <ixy>0.5</ixy>
+          <ixz>-0.5</ixz> <!-- Negative cross-product -->
+          <iyz>100.0</iyz>
+        </inertia>
+        <pose>0 0 0 1.57 0 3.14</pose> <!-- Unusual pose rotation -->
+      </inertial>
+      <collision name="collision_chaos">
+        <geometry>
+          <sphere>
+            <radius>-1</radius> <!-- Invalid negative radius -->
+          </sphere>
+        </geometry>
+        <pose>10 0 0 0 1.57 0</pose> <!-- Offset collision pose -->
+      </collision>
+      <visual name="visual_chaos">
+        <geometry>
+          <cylinder>
+            <radius>0.5</radius>
+            <length>-2</length> <!-- Negative length -->
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>2 2 2 1</ambient> <!-- Exceeds usual RGB range -->
+          <diffuse>0 -1 0 1</diffuse> <!-- Negative color value -->
+          <specular>0.1 0.1 0.1 100</specular> <!-- Unusually high shininess -->
+        </material>
+        <pose>0 0 0 0 0 6.28</pose> <!-- Full rotation -->
+      </visual>
+      <sensor name="sensor_chaos" type="logical_camera">
+        <always_on>maybe</always_on> <!-- Invalid boolean -->
+        <update_rate>-50</update_rate> <!-- Negative update rate -->
+        <pose>0 0 2 0 0 0</pose>
+      </sensor>
+      <sensor name="sensor_wind" type="force_torque">
+        <wind>yes</wind> <!-- Invalid wind usage -->
+        <update_rate>0</update_rate> <!-- Zero update rate -->
+        <pose>0 0 0 0 0 0</pose>
+      </sensor>
+    </link>
+    <plugin name="plugin_chaos" filename="non_existent_plugin.so">
+      <random_tag>random_value</random_tag> <!-- Non-standard tag -->
+      <x>-1000.0</x> <!-- Unreasonably large negative value -->
+      <y>inf</y> <!-- Infinite value -->
+      <z>NaN</z> <!-- Not a number -->
+    </plugin>
+    <frame name="frame_chaos" attached_to="link_chaos">
+      <pose>0 0 0 -1.57 0 1.57</pose> <!-- Unusual orientation -->
+    </frame>
+    <joint name="joint_chaos" type="ball">
+      <parent>world</parent>
+      <child>link_chaos</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-3.14159</lower>
+          <upper>3.14159</upper>
+        </limit>
+      </axis>
+      <dynamics>
+        <damping>-0.01</damping> <!-- Negative damping -->
+      </dynamics>
+    </joint>
+  </model>
+</sdf>

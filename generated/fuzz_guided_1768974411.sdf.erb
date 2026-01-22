@@ -1,0 +1,82 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<% 
+# Create a scenario that sets mActive to false to trigger the assertion failure.
+# Assuming mActive becomes false when the contact constraint should be inactive.
+# We will generate a situation with edge-case physics parameters such as zero or negative mass.
+
+def nasty_float
+  -1.0e-30
+end
+
+def create_link(name)
+  <<-LINK
+  <link name='#{name}'>
+    <inertial>
+      <mass>#{nasty_float}</mass>
+      <inertia>
+        <ixx>0</ixx>
+        <iyy>0</iyy>
+        <izz>0</izz>
+        <ixy>0</ixy>
+        <ixz>0</ixz>
+        <iyz>0</iyz>
+      </inertia>
+    </inertial>
+    <collision name='#{name}_collision'>
+      <geometry>
+        <box>
+          <size>0.1 0.1 0.1</size>
+        </box>
+      </geometry>
+    </collision>
+  </link>
+  LINK
+end
+
+def create_joint(parent, child)
+  <<-JOINT
+  <joint name='joint_#{parent}_#{child}' type='revolute'>
+    <parent>#{parent}</parent>
+    <child>#{child}</child>
+    <axis>
+      <xyz>0 0 1</xyz>
+      <limit>
+        <lower>-#{nasty_float}</lower>
+        <upper>#{nasty_float}</upper>
+      </limit>
+    </axis>
+  </joint>
+  JOINT
+end
+
+%>
+<?xml version='1.0'?>
+<sdf version='1.6'>
+  <model name='trigger_assert'>
+    <static>false</static>
+    <% links = ['link1', 'link2'] %>
+    <% links.each do |link| %>
+      <%= create_link(link) %>
+    <% end %>
+    <% links.each_cons(2) do |parent, child| %>
+      <%= create_joint(parent, child) %>
+    <% end %>
+
+    <contact>
+      <collision name='link1_collision'/>
+      <collision name='link2_collision'/>
+    </contact>
+  </model>
+</sdf>

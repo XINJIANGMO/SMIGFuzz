@@ -1,0 +1,201 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="shapes">
+    <physics name="instability_test" type="ignored">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <dart>
+        <collision_detector>fcl</collision_detector>
+        <solver>
+          <solver_type>pgs</solver_type>
+        </solver>
+      </dart>
+    </physics>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+      <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction>0 0 0</direction>
+    </light>
+
+    <model name="unstable_ground">
+      <static>true</static>
+      <pose>0 0 -0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0 0</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0 0</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0 0 0 1</ambient>
+            <diffuse>0 0 0 1</diffuse>
+            <specular>0 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="extreme_box">
+      <pose>0 0 <%= nasty_float %> 0 0 0</pose>
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <specular>1 1 1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="inverted_cylinder">
+      <pose>0 -1.5 <%= nasty_float %> 0 0 0</pose>
+      <link name="cylinder_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="cylinder_collision">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+
+        <visual name="cylinder_visual">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0 0 0 1</ambient>
+            <diffuse>0 0 0 1</diffuse>
+            <specular>0 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="singular_sphere">
+      <pose>0 1.5 0.5 0 0 0</pose>
+      <link name="sphere_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0 0 0 1</ambient>
+            <diffuse>0 0 0 1</diffuse>
+            <specular>0 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
+```
+
+### Explanation:
+- **Nasty Float Function**: Introduces randomness with values that can cause instability or computation issues, including NaN and Inf.
+- **Extreme Values**: Use `nasty_float` for all potential problem areas to maximize the chance of assertion failure (extreme, negative, and NaN values).
+- **Skeleton Check**: The aim is to cause a situation where `mBodyNodeB` or related components have extreme or undefined values, potentially leading to a `getSkeleton()` failure.
+- **Simplification**: Some visual elements were cleaned to focus on manipulating critical physical attributes that might cause a simulation breakdown.
+- **Ensure Valid XML**: The ERB template correctly outputs the XML declaration.

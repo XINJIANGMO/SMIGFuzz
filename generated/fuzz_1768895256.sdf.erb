@@ -1,0 +1,62 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="logical_audio_sensor">
+    <physics name="fast" type="ignored">
+      <real_time_factor>-1e308</real_time_factor>
+    </physics>
+
+    <model name="model_playing">
+      <pose>Inf Inf 0 NaN NaN 0</pose>
+      <link name="audio_link">
+      </link>
+      <plugin
+        filename="gz-sim-logicalaudiosensorplugin-system"
+        name="gz::sim::systems::LogicalAudioSensorPlugin">
+        <source>
+          <id>-1</id>
+          <pose>0 0 0 0 0 0</pose>
+          <attenuation_function>undefined</attenuation_function>
+          <attenuation_shape>nonexistent</attenuation_shape>
+          <inner_radius>-1.0</inner_radius>
+          <falloff_distance>-2.0</falloff_distance>
+          <volume_level>1e308</volume_level>
+          <playing>true</playing>
+         <play_duration>-Inf</play_duration>
+        </source>
+      </plugin>
+    </model>
+
+    <model name="model_not_playing">
+      <pose>-1e308 -1e308 0 0 0 0</pose>
+      <link name="audio_link">
+      </link>
+      <plugin
+        filename="gz-sim-logicalaudiosensorplugin-system"
+        name="gz::sim::systems::LogicalAudioSensorPlugin">
+        <source>
+          <id>0</id>
+          <pose>0 0 0 0 0 0</pose>
+          <attenuation_function></attenuation_function>
+          <attenuation_shape></attenuation_shape>
+          <inner_radius>NaN</inner_radius>
+          <falloff_distance>NaN</falloff_distance>
+          <volume_level>-1.0</volume_level>
+          <playing>false</playing>
+          <play_duration>Inf</play_duration>
+        </source>
+      </plugin>
+    </model>
+  </world>
+</sdf>

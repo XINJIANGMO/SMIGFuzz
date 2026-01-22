@@ -1,0 +1,149 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="buoyant_lander">
+
+    <scene>
+      <ambient>1e308 -1.0 0.0</ambient>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>1e9 -1e9 1e9 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>Inf</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>NaN</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density>1e308</default_density>
+        <density_change>
+          <above_depth>0.5</above_depth>
+          <density>1.125</density>
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+    </plugin>
+
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title>3D View</title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>NaN NaN NaN</ambient_light>
+        <background_color>Inf Inf Inf</background_color>
+        <camera_pose>1e9 1e9 1e9 0 0.5 -1.57</camera_pose>
+        <camera_clip>
+          <near>0.0</near>
+          <far>-1e308</far>
+        </camera_clip>
+      </plugin>
+      <plugin filename="EntityContextMenuPlugin" name="Entity context menu">
+        <gz-gui>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">1e308</property>
+          <property key="height" type="double">-1e308</property>
+          <property key="showTitleBar" type="bool">true</property>
+        </gz-gui>
+      </plugin>
+    </gui>
+
+    <model name="horizontal_plane">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal>
+              <size>0 0</size>
+            </plane>
+          </geometry>
+          <transparency>-1e9</transparency>
+        </visual>
+      </link>
+    </model>
+
+    <physics name="1ms" type="dart">
+      <max_step_size>Inf</max_step_size>
+      <real_time_factor>NaN</real_time_factor>
+    </physics>
+
+    <include>
+      <pose degrees="true">0 0 -3 0 0 0</pose>
+      <uri>my_lander</uri>
+    </include>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <pose>0 0 -10 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1e308 1e308</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1e-308 1e-308</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient>
+            <diffuse>Inf Inf Inf 1</diffuse>
+            <specular>-Inf -Inf -Inf 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

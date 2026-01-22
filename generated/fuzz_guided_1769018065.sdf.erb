@@ -1,0 +1,78 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.6">
+  <world name="example_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <model name="example_model">
+      <static>true</static>
+      <link name="link">
+        <pose>0 0 0 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.3 0.3 0.3 1</ambient>
+            <diffuse>0.5 0.5 0.5 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+            <ixy>NaN</ixy> <!-- Poisons the mass matrix computation -->
+            <ixz>0.0</ixz>
+            <iyz>0.0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+
+      <plugin name="example_plugin" filename="libexample_plugin.so">
+        <header>Example Header Info</header>
+        <start_time>0.0</start_time>
+        <end_time>20.0</end_time>
+      </plugin>
+    </model>
+
+    <plugin name="world_control" filename="libworld_control.so">
+      <header>World Control Header</header>
+      <start_time>5.0</start_time>
+      <end_time>25.0</end_time>
+    </plugin>
+
+  </world>
+</sdf>
+```
+
+### Explanation:
+- In this mutation, I introduced a `NaN` in the `ixy` inertia element. This is intended to cause the `mM_dV` matrix update to result in `NaN` values.
+- The `DART_ASSERT(!math::isNan(mM_dV));` assertion will be violated since the presence of `NaN` in the mass matrix will propagate through the computations, triggering the assertion.

@@ -1,0 +1,58 @@
+
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.4">
+  <model name="triggerAssertion">
+    <link name="link1">
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>0 0 0</size>
+          </box>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>0</mass>
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="link2">
+      <collision name="collision">
+        <geometry>
+          <cylinder>
+            <radius>-1</radius>
+            <length>-1</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>-1</mass>
+        <inertia>
+          <ixx>-inf</ixx>
+          <iyy>-inf</iyy>
+          <izz>-inf</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <joint name="joint1" type="revolute">
+      <parent>link1</parent>
+      <child>link2</child>
+      <axis>
+        <xyz>0 0 0</xyz>
+        <limit>
+          <lower>nan</lower>
+          <upper>nan</upper>
+        </limit>
+      </axis>
+      <physics>
+        <simbody>
+          <must_be_active>false</must_be_active>
+        </simbody>
+      </physics>
+    </joint>
+  </model>
+</sdf>

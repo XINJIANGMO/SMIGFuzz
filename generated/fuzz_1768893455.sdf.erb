@@ -1,0 +1,98 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="altimeter_sensor">
+    <physics name="1ms" type="ode">
+      <max_step_size>1e308</max_step_size> <!-- Exaggerated large step size -->
+      <real_time_factor>-1</real_time_factor> <!-- Negative real time factor -->
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-altimeter-system"
+      name="gz::sim::systems::Altimeter">
+    </plugin>
+
+    <model name="ground_plane">
+      <static>false</static> <!-- Contradicting static property -->
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Zero normal vector -->
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal> <!-- NaN normal vector -->
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>Inf Inf Inf -Inf</ambient> <!-- Infinite and negative values -->
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="altimeter_model">
+      <pose>4 0 NaN 0 0.0 3.14</pose> <!-- Position with NaN -->
+      <link name="link">
+        <pose>0.05 0.05 -Inf 0 0 0</pose> <!-- Negative infinity in pose -->
+        <inertial>
+          <mass>-0.1</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>-0.000166667</ixx> <!-- Negative inertia -->
+            <iyy>0</iyy> <!-- Zero inertia -->
+            <izz>Inf</izz> <!-- Infinite inertia -->
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>-0.1 -0.1 -0.1</size> <!-- Negative size -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1e-320 1e-320 1e-320</size> <!-- Near-zero size -->
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="altimeter_sensor" type="altimeter">
+          <always_on>-1</always_on> <!-- Negative boolean -->
+          <update_rate>0</update_rate> <!-- Zero update rate -->
+          <visualize>false</visualize> <!-- Contradicting visualize -->
+        </sensor>
+      </link>
+
+      <plugin
+        filename="gz-sim-kinetic-energy-monitor-system"
+        name="gz::sim::systems::KineticEnergyMonitor">
+        <link_name>link</link_name>
+        <kinetic_energy_threshold>-Inf</kinetic_energy_threshold> <!-- Negative infinite threshold -->
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

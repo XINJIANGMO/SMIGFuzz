@@ -1,0 +1,94 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+
+    <light type="spot" name="random_light">
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(0, 20) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+      <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+      <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= r(0, 1) %></constant>
+        <linear><%= r(0, 0.1) %></linear>
+        <quadratic><%= r(0, 0.01) %></quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name="chaotic_structure">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+      <link name="link_chaos">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+
+        <collision name="chaos_collision">
+          <geometry>
+            <sphere>
+              <radius><%= r(0.1, 10) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+
+        <sensor name="chaos_sensor" type="<%= choose('camera', 'gpu_ray', 'contact') %>">
+          <always_on><%= choose('true', 'false') %></always_on>
+          <update_rate><%= nasty_float %></update_rate>
+        </sensor>
+
+        <visual name="chaos_visual">
+          <geometry>
+            <box>
+              <size><%= r(0.1, 5) %> <%= r(0.1, 5) %> <%= r(0.1, 5) %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> 0 1</ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> 0 1</diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> 0 1</specular>
+          </material>
+        </visual>
+      </link>
+      <plugin filename="gz-sim-chaotic-plugin" name="gz::sim::systems::ChaoticPlugin">
+        <module_name>chaos_module</module_name>
+        <force><%= nasty_float %></force>
+      </plugin>
+    </model>
+
+    <frame name="random_frame" attached_to="link_chaos">
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+    </frame>
+
+  </world>
+</sdf>

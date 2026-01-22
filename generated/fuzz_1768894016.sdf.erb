@@ -1,0 +1,157 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # Random utilities
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.5">
+  <world name="default">
+
+    <physics type="ode">
+      <ode>
+        <solver>
+          <iters>NaN</iters> <!-- Non-numeric iteration -->
+          <sor>Inf</sor> <!-- Infinite SOR -->
+        </solver>
+        <constraints>
+          <cfm>-1e-4</cfm> <!-- Negative CFM -->
+          <erp>2.0</erp> <!-- ERP greater than 1 -->
+        </constraints>
+      </ode>
+      <real_time_factor>-1</real_time_factor> <!-- Negative real-time factor -->
+    </physics>
+
+    <model name="unusual_combo">
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Entirely non-numeric pose -->
+
+      <link name="unlinked">
+        <pose>Inf Inf Inf Inf Inf Inf</pose> <!-- Infinite pose values -->
+        <inertial>
+          <mass>1e308</mass> <!-- Extremely large mass -->
+          <inertia>
+            <ixx>Inf</ixx>
+            <ixy>Inf</ixy>
+            <ixz>Inf</ixz>
+            <iyy>Inf</iyy>
+            <iyz>Inf</iyz>
+            <izz>Inf</izz>
+          </inertia>
+        </inertial>
+        <collision name="nonsensical_collision">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal> <!-- Non-numeric plane normal -->
+              <size>Inf Inf</size> <!-- Infinite plane size -->
+            </plane>
+          </geometry>
+          <surface>
+            <contact>
+              <ode>
+                <max_vel>-100</max_vel> <!-- Negative max velocity -->
+                <min_depth>1000</min_depth> <!-- Excessive min depth -->
+              </ode>
+            </contact>
+            <friction>
+              <ode>
+                <mu>0</mu> <!-- Zero friction -->
+                <mu2>Inf</mu2> <!-- Infinite secondary friction -->
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="absurd_visual">
+          <geometry>
+            <heightmap>
+              <uri>file://dev/zero</uri> <!-- Unusual file reference -->
+              <size>10 10 NaN</size> <!-- Partially non-numeric size -->
+            </heightmap>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 0.5 NaN</ambient> <!-- Non-numeric alpha -->
+            <diffuse>0.5 0.5 NaN 1</diffuse> <!-- Partially non-numeric diffuse -->
+            <specular>0.5 NaN 0.5 1</specular> <!-- Partially non-numeric specular -->
+          </material>
+        </visual>
+      </link>
+
+      <joint type="fixed" name="bizarre_joint">
+        <parent>world</parent>
+        <child>unlinked</child>
+        <axis>
+          <xyz>NaN NaN NaN</xyz> <!-- Non-numeric axis -->
+        </axis>
+      </joint>
+
+      <sensor name="contact_sensor" type="contact">
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <update_rate>-50</update_rate> <!-- Negative update rate -->
+      </sensor>
+
+      <plugin filename="gz-sim-strange-plugin" name="gz::sim::systems::StrangePlugin">
+        <randomized_param>NaN</randomized_param> <!-- Non-numeric parameter -->
+      </plugin>
+    </model>
+
+    <model name="jumbled_experiment">
+      <pose>-1e9 -1e9 -1e9 -1e9 -1e9 -1e9</pose> <!-- Excessive negative values -->
+
+      <link name="chaotic_link">
+        <pose>1e9 1e9 1e9 1e9 1e9 1e9</pose> <!-- Excessive positive values -->
+        <inertial>
+          <mass>NaN</mass> <!-- Non-numeric mass -->
+          <inertia>
+            <ixx>-Inf</ixx> <!-- Negative infinite inertia -->
+            <ixy>1e-308</ixy> <!-- Extremely small inertia -->
+            <ixz>1e-308</ixz>
+            <iyy>1e-308</iyy>
+            <iyz>1e-308</iyz>
+            <izz>1e-308</izz>
+          </inertia>
+        </inertial>
+        <collision name="extreme_collision">
+          <geometry>
+            <sphere>
+              <radius>1e-308</radius> <!-- Extremely small radius -->
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint type="revolute" name="twirl">
+        <parent>world</parent>
+        <child>chaotic_link</child>
+        <axis>
+          <xyz>1e-9 1e-9 1e-9</xyz> <!-- Extremely small axis values -->
+          <limit>
+            <upper>-1e9</upper> <!-- Negative large upper limit -->
+            <lower>NaN</lower> <!-- Non-numeric lower limit -->
+          </limit>
+        </axis>
+      </joint>
+      
+      <plugin filename="gz-sim-confusion-plugin" name="gz::sim::systems::ConfusionPlugin">
+        <confuse_level>Inf</confuse_level> <!-- Infinite confusion level -->
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

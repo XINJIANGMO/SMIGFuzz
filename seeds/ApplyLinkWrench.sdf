@@ -1,0 +1,64 @@
+<sdf version="1.9">
+  <world name="example_world">
+    <!-- Include a simple ground plane -->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <!-- A simple box model -->
+    <model name="simple_box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.083</ixx>
+            <iyy>0.083</iyy>
+            <izz>0.083</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Plugin example -->
+    <plugin name="example_plugin" filename="libExamplePlugin.so">
+      <header>
+        <stamp>1633036800</stamp>
+        <frame_id>world</frame_id>
+      </header>
+      <entity>
+        <type>model</type>
+        <name>simple_box</name>
+      </entity>
+      <wrench>
+        <force>
+          <x>10</x>
+          <y>0</y>
+          <z>0</z>
+        </force>
+        <torque>
+          <x>0</x>
+          <y>0</y>
+          <z>0</z>
+        </torque>
+      </wrench>
+    </plugin>
+  </world>
+</sdf>

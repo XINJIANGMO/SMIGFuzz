@@ -1,0 +1,73 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion failure, we need to target the part of the simulation or data management that involves naming or mapping of entities. Since the assertion in `NameManager<T>::removeObject(const T& obj)` is related to the size of maps (`mReverseMap` and `mMap`), we can attempt to manipulate names, IDs, or similar properties to cause a mismatch in these maps.
+
+Given the seed, let's focus on the `world` element and modify components that could relate to naming or mapping, such as `model`, `include`, or `plugin`, while ensuring the XML structure remains valid. This will aim to create a scenario where an object might be added but not correctly registered in both maps.
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <physics name="fast" type="ignored">
+      <real_time_factor>0</real_time_factor>
+    </physics>
+
+    <!-- Introduce multiple include elements with extreme and potentially conflicting URI values -->
+    <include>
+      <uri>model://ground_plane_1</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane_2</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane_3</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane_4</uri>
+    </include>
+
+    <!-- Introduce a model with conflicting names to manipulate name registration -->
+    <model name="test_model">
+      <link name="link1">
+        <collision name="collision1">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="test_model">
+      <link name="link2">
+        <collision name="collision2">
+          <geometry>
+            <sphere>
+              <radius>1</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+  </world>
+</sdf>
+```
+
+**Explanation:**
+- **Multiple Includes**: Introducing multiple models with similar names but different URIs could potentially confuse the mapping system if names are involved.
+- **Conflicting Model Names**: By adding models with the same name (`test_model`), we are deliberately creating a situation where name registration could fail or lead to a mismatch in maps (`mReverseMap` and `mMap`).
+
+This approach targets the management of names and identifiers within the simulation context, potentially leading to an assertion failure due to mismatched mapping sizes when objects are removed or managed.

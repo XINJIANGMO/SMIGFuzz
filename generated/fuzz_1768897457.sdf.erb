@@ -1,0 +1,130 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="camera_sensor">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="chaos_model">
+      <pose>0 0 0 0 1.57 0</pose>
+      <link name="chaos_link">
+        <inertial>
+          <mass>-1.0</mass>
+          <inertia>
+            <ixx>-0.1</ixx>
+            <iyy>-0.1</iyy>
+            <izz>-0.1</izz>
+          </inertia>
+        </inertial>
+        <collision name="chaos_collision">
+          <geometry>
+            <sphere><radius>10.0</radius></sphere>
+          </geometry>
+        </collision>
+        <visual name="chaos_visual">
+          <geometry>
+            <sphere><radius>10.0</radius></sphere>
+          </geometry>
+          <material>
+            <ambient>1 0 1 0.5</ambient>
+            <diffuse>1 0 1 0.5</diffuse>
+            <specular>0.5 0.5 0.5 0.5</specular>
+          </material>
+        </visual>
+        <sensor name="chaos_sensor" type="logical_camera">
+          <pose>0 0 2 0 0 0</pose>
+          <camera>
+            <horizontal_fov>3.14</horizontal_fov>
+            <image>
+              <width>640</width>
+              <height>480</height>
+            </image>
+            <clip>
+              <near>0.01</near>
+              <far>1000</far>
+            </clip>
+            <noise>
+              <type>none</type>
+              <mean>0</mean>
+              <stddev>0</stddev>
+            </noise>
+          </camera>
+          <always_on>0</always_on>
+          <update_rate>-5</update_rate>
+          <visualize>false</visualize>
+          <topic>chaos_topic</topic>
+        </sensor>
+        <sensor name="sound_sensor" type="contact">
+          <contact>
+            <collision>chaos_collision</collision>
+          </contact>
+          <update_rate>1000</update_rate>
+          <visualize>true</visualize>
+        </sensor>
+      </link>
+    </model>
+
+    <model name="invisible_box">
+      <pose>0 0 0 0 0 0</pose>
+      <static>true</static>
+      <link name="link">
+        <collision name="collision_1">
+          <geometry>
+            <box><size>5 5 5</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual_1">
+          <geometry>
+            <box><size>0 0 0</size></box>
+          </geometry>
+          <material>
+            <ambient>0 0 0 0</ambient>
+            <diffuse>0 0 0 0</diffuse>
+            <specular>0 0 0 0</specular>
+          </material>
+        </visual>
+        <sensor name="invisible_camera" type="camera">
+          <pose>0 0 0 0 0 0</pose>
+          <camera>
+            <horizontal_fov>3.14159</horizontal_fov>
+            <image>
+              <width>1</width>
+              <height>1</height>
+            </image>
+            <clip>
+              <near>0.001</near>
+              <far>10000</far>
+            </clip>
+          </camera>
+          <update_rate>0</update_rate>
+          <visualize>true</visualize>
+          <topic>invisible_camera</topic>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

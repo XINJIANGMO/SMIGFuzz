@@ -1,0 +1,247 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<% nasty_float = -> { [-1e308, -1e-308, 0.0, 1e308, 1e-308, Float::INFINITY, Float::NAN].sample } %>
+<% impossible_float = -> { [-1e308 * 1e308, -1e-308 * 1e-308, 0.0 / 0.0, Math.log(-1), Math.sqrt(-1), Float::INFINITY, Float::NAN].sample } %>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="my_lrauv">
+    <!-- Body -->
+    <link name="base_link">
+      <inertial>
+        <mass><%= impossible_float.call %></mass>
+        <inertia>
+          <ixx><%= impossible_float.call %></ixx>
+          <ixy><%= impossible_float.call %></ixy>
+          <ixz><%= impossible_float.call %></ixz>
+          <iyy><%= impossible_float.call %></iyy>
+          <iyz><%= impossible_float.call %></iyz>
+          <izz><%= impossible_float.call %></izz>
+        </inertia>
+      </inertial>
+      <collision name="main_body_buoyancy">
+        <geometry>
+          <box>
+            <size><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <mesh>
+            <uri>meshes/tethys.dae</uri>
+            <submesh>
+              <name>Body</name>
+                <center>true</center>
+            </submesh>
+          </mesh>
+        </geometry>
+        <material>
+          <diffuse><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></diffuse>
+          <specular><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></specular>
+          <pbr>
+            <metal>
+              <albedo_map>materials/textures/Tethys_Albedo.png</albedo_map>
+              <normal_map><%= ["", "materials/textures/Tethys_Normal.png"].sample %></normal_map>
+              <metalness_map>materials/textures/Tethys_Metalness.png</metalness_map>
+              <roughness_map>materials/textures/Tethys_Roughness.png</roughness_map>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+    <!-- Horizontal fins -->
+    <link name="horizontal_fins">
+      <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+      <inertial>
+        <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+        <mass><%= impossible_float.call %></mass>
+        <inertia>
+          <ixx><%= impossible_float.call %></ixx>
+          <ixy><%= impossible_float.call %></ixy>
+          <ixz><%= impossible_float.call %></ixz>
+          <iyy><%= impossible_float.call %></iyy>
+          <iyz><%= impossible_float.call %></iyz>
+          <izz><%= impossible_float.call %></izz>
+         </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <pose><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></pose>
+        <geometry>
+          <mesh>
+            <uri>meshes/tethys.dae</uri>
+            <submesh>
+              <name>Fins_Horizontal</name>
+              <center>true</center>
+            </submesh>
+          </mesh>
+        </geometry>
+        <material>
+          <diffuse><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></diffuse>
+          <specular><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></specular>
+          <pbr>
+            <metal>
+              <albedo_map>materials/textures/Tethys_Albedo.png</albedo_map>
+              <normal_map><%= ["", "materials/textures/Tethys_Normal.png"].sample %></normal_map>
+              <metalness_map>materials/textures/Tethys_Metalness.png</metalness_map>
+              <roughness_map>materials/textures/Tethys_Roughness.png</roughness_map>
+            </metal>
+          </pbr>
+        </material>
+        </visual>
+    </link>
+    <!-- Vertical fins -->
+    <link name="vertical_fins">
+      <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+      <inertial>
+        <mass><%= impossible_float.call %></mass>
+        <inertia>
+          <ixx><%= impossible_float.call %></ixx>
+          <ixy><%= impossible_float.call %></ixy>
+          <ixz><%= impossible_float.call %></ixz>
+          <iyy><%= impossible_float.call %></iyy>
+          <iyz><%= impossible_float.call %></iyz>
+          <izz><%= impossible_float.call %></izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <pose><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></pose>
+        <geometry>
+          <mesh>
+            <uri>meshes/tethys.dae</uri>
+            <submesh>
+              <name>Fins_vertical</name>
+              <center>true</center>
+            </submesh>
+          </mesh>
+        </geometry>
+        <material>
+          <diffuse><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></diffuse>
+          <specular><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></specular>
+          <pbr>
+            <metal>
+              <albedo_map>materials/textures/Tethys_Albedo.png</albedo_map>
+              <normal_map><%= ["", "materials/textures/Tethys_Normal.png"].sample %></normal_map>
+              <metalness_map>materials/textures/Tethys_Metalness.png</metalness_map>
+              <roughness_map>materials/textures/Tethys_Roughness.png</roughness_map>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+    <!-- Propeller -->
+    <link name="propeller">
+      <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+      <inertial>
+        <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+        <mass><%= impossible_float.call %></mass>
+        <inertia>
+          <ixx><%= impossible_float.call %></ixx>
+          <ixy><%= impossible_float.call %></ixy>
+          <ixz><%= impossible_float.call %></ixz>
+          <iyy><%= impossible_float.call %></iyy>
+          <iyz><%= impossible_float.call %></iyz>
+          <izz><%= impossible_float.call %></izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <pose><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></pose>
+        <geometry>
+          <mesh>
+            <uri>meshes/tethys.dae</uri>
+            <submesh>
+              <name>Prop</name>
+              <center>true</center>
+            </submesh>
+          </mesh>
+        </geometry>
+        <material>
+          <diffuse><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></diffuse>
+          <specular><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></specular>
+          <pbr>
+            <metal>
+              <albedo_map>materials/textures/Tethys_Albedo.png</albedo_map>
+              <normal_map><%= ["", "materials/textures/Tethys_Normal.png"].sample %></normal_map>
+              <metalness_map>materials/textures/Tethys_Metalness.png</metalness_map>
+              <roughness_map>materials/textures/Tethys_Roughness.png</roughness_map>
+            </metal>
+          </pbr>
+        </material>
+      </visual>
+    </link>
+    <!-- Joints -->
+    <joint name="horizontal_fins_joint" type="revolute">
+      <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+      <parent>base_link</parent>
+      <child>horizontal_fins</child>
+      <axis>
+        <xyz><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></xyz>
+        <limit>
+          <lower><%= impossible_float.call %></lower>
+          <upper><%= impossible_float.call %></upper>
+          <effort><%= impossible_float.call %></effort>
+          <velocity><%= impossible_float.call %></velocity>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="vertical_fins_joint" type="revolute">
+      <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+      <parent>base_link</parent>
+      <child>vertical_fins</child>
+      <axis>
+        <xyz><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></xyz>
+        <limit>
+          <lower><%= impossible_float.call %></lower>
+          <upper><%= impossible_float.call %></upper>
+          <effort><%= impossible_float.call %></effort>
+          <velocity><%= impossible_float.call %></velocity>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="propeller_joint" type="revolute">
+      <pose><%= "#{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call} #{impossible_float.call}" %></pose>
+      <parent>base_link</parent>
+      <child>propeller</child>
+      <axis>
+        <xyz><%= "#{nasty_float.call} #{nasty_float.call} #{nasty_float.call}" %></xyz>
+        <limit>
+          <lower><%= impossible_float.call %></lower>
+          <upper><%= impossible_float.call %></upper>
+          <effort><%= impossible_float.call %></effort>
+          <velocity><%= impossible_float.call %></velocity>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+</sdf>

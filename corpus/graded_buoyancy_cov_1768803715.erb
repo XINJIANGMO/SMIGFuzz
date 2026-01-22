@@ -1,0 +1,134 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_buoyancy">
+
+    <physics name="chaos_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>-10.0</real_time_factor>
+      <gravity>0 0 -9.8</gravity>
+    </physics>
+
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density>500</default_density>
+        <density_change>
+          <above_depth>-5</above_depth>
+          <density>50</density>
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+
+    <light type="point" name="strange_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>5 5 5 0 0 0</pose>
+      <diffuse>0.2 0.9 0.2 1</diffuse>
+      <specular>0.9 0.4 0.4 1</specular>
+      <attenuation>
+        <range>100</range>
+        <constant>0.1</constant>
+        <linear>0.5</linear>
+        <quadratic>0.5</quadratic>
+      </attenuation>
+      <direction>0.5 -0.5 0.5</direction>
+    </light>
+
+    <model name="bizarre_plane">
+      <static>maybe</static>
+      <link name="strange_link">
+        <visual name="bizarre_visual">
+          <geometry>
+            <plane>
+              <size>500 500</size>
+              <normal>1 1 0</normal>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1 0 0 0.3</ambient>
+            <diffuse>0 1 0 0.3</diffuse>
+            <specular>0 0 1 0.3</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='oscillating_ball'>
+      <pose>0 0 0 0 0 0</pose>
+      <link name='dynamic_body'>
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>-10</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+
+        <visual name='bouncing_visual'>
+          <geometry>
+            <sphere>
+              <radius>2</radius>
+            </sphere>
+          </geometry>
+        </visual>
+        <collision name='bouncing_collision'>
+          <geometry>
+            <sphere>
+              <radius>2</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name='mystic_cube'>
+      <pose>10 10 0 0 0 0</pose>
+      <link name='strange_body'>
+        <inertial>
+          <mass>0</mass>
+          <inertia>
+            <ixx>1000</ixx>
+            <ixy>100</ixy>
+            <ixz>100</ixz>
+            <iyy>1000</iyy>
+            <iyz>100</iyz>
+            <izz>1000</izz>
+          </inertia>
+        </inertial>
+
+        <visual name='strange_visual'>
+          <geometry>
+            <box>
+              <size>10 10 0.1</size>
+            </box>
+          </geometry>
+        </visual>
+        <collision name='strange_collision'>
+          <geometry>
+             <box>
+              <size>10 10 0.1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+  </world>
+</sdf>

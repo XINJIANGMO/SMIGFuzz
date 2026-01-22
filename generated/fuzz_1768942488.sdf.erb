@@ -1,0 +1,141 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="thruster">
+
+    <physics name="chaotic" type="custom">
+      <real_time_factor>-10</real_time_factor>
+    </physics>
+
+    <gravity>0 0 9.81</gravity>
+
+    <plugin
+      filename="gz-sim-wind-system"
+      name="gz::sim::systems::Wind">
+      <wind_velocity>1000 1000 1000</wind_velocity>
+    </plugin>
+    <plugin
+      filename="gz-sim-random-invalid-system"
+      name="gz::sim::systems::RandomInvalid">
+    </plugin>
+
+    <light type="spot" name="alien_spotlight">
+      <cast_shadows>false</cast_shadows>
+      <pose>10 10 10 3.14 0 1.57</pose>
+      <diffuse>0.2 0.9 0.2 1</diffuse>
+      <specular>1.0 0.2 0.8 1</specular>
+      <attenuation>
+        <range>10</range>
+        <constant>10</constant>
+        <linear>10</linear>
+        <quadratic>-10</quadratic>
+      </attenuation>
+      <direction>1 1 0</direction>
+    </light>
+
+    <model name="submarine">
+
+      <link name="hull">
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>-1000</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <sensor name="ghost_sensor" type="contact">
+          <update_rate>0.0001</update_rate>
+          <always_on>true</always_on>
+          <contact>
+            <collision>nonexistent_collision</collision>
+          </contact>
+        </sensor>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>100</radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+
+      <link name="propeller">
+        <pose>100 100 100 1.57 1.57 1.57</pose>
+        <inertial>
+          <mass>9999</mass>
+          <inertia>
+            <ixx>9999</ixx>
+            <ixy>9999</ixy>
+            <ixz>9999</ixz>
+            <iyy>9999</iyy>
+            <iyz>9999</iyz>
+            <izz>9999</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>nonexistent.obj</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="propeller_joint" type="ball">
+        <parent>hull</parent>
+        <child>propeller</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e+20</lower>
+            <upper>1e+20</upper>
+            <effort>1e12</effort>
+            <velocity>1e12</velocity>
+          </limit>
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-timewarp-system"
+        name="gz::sim::systems::TimeWarp">
+        <warp_factor>-100</warp_factor>
+      </plugin>
+
+      <plugin filename="gz-sim-blackhole-system"
+      name="gz::sim::systems::BlackHole">
+      <mass>1e+30</mass>
+      <radius>0.0001</radius>
+      <swallow_rate>1000</swallow_rate>
+      </plugin>
+
+      <plugin filename="gz-sim-infiniteenergyplugin-system"
+      name="gz::sim::systems::InfiniteEnergyPlugin">
+      <battery_name>infinite_battery</battery_name>
+      <voltage>0</voltage>
+      <open_circuit_voltage_constant_coef>0</open_circuit_voltage_constant_coef>
+      <initial_charge>1e+10</initial_charge>
+      <capacity>1e+20</capacity>
+      <resistance>-0.0001</resistance>
+      <power_load>-1000</power_load>
+      <enable_recharge>false</enable_recharge>
+    </plugin>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,98 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="altimeter_sensor">
+    <physics name="1ms" type="ode">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-altimeter-system"
+      name="gz::sim::systems::Altimeter">
+    </plugin>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="altimeter_model">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0.0 3.14</pose>
+      <link name="link">
+        <pose>0.05 0.05 0.05 0 0 0</pose>
+        <inertial>
+          <mass>0</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <iyy>0</iyy>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+        <sensor name="altimeter_sensor" type="altimeter">
+          <always_on>1</always_on>
+          <update_rate><%= nasty_float %></update_rate>
+          <visualize>true</visualize>
+        </sensor>
+      </link>
+
+      <plugin
+        filename="gz-sim-kinetic-energy-monitor-system"
+        name="gz::sim::systems::KineticEnergyMonitor">
+        <link_name>link</link_name>
+        <kinetic_energy_threshold><%= nasty_float %></kinetic_energy_threshold>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Explanation:
+- **Increased Extremity**: Utilized `nasty_float` extensively across various parameters like `max_step_size`, `pose`, `update_rate`, and `kinetic_energy_threshold` to introduce extreme values such as `NaN`, `Inf`, and very large/small floats.
+- **Zero Mass**: Set the mass of the model to `0` which can create issues in physical simulations, particularly in cases where the system expects reactive bodies.
+- **Box Size and Pose**: Utilized extreme values for sizes and poses, making them contribute to non-reactivity, which could potentially lead to a scenario where both bodies appear non-reactive to the simulation logic.
+- **Simplification**: Removed unnecessary visual elements to keep the focus on the physics-related parameters likely to influence the assertion.
+
+This setup should push the simulation towards a scenario where it might hit the `DART_ASSERT(0);` due to unexpected non-reactive states or computational anomalies.

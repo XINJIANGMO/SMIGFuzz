@@ -1,0 +1,61 @@
+
+
+
+
+<sdf version="1.10">
+  <world name="chaotic_world">
+    <joint name="j1" type="fixed">
+      <parent>world</parent>
+      <child>m1</child>
+    </joint>
+
+    <model name="m1">
+      <link name="link1">
+        <inertial>
+          <mass>1.0e-09</mass>
+          <pose>0 0 76.9252710946318 0 0 0</pose>
+        </inertial>
+        <sensor name="camera_sensor" type="camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <visualize>false</visualize>
+        </sensor>
+      </link>
+    </model>
+
+    <joint name="j2" type="universal">
+      <parent>m1</parent>
+      <child>m2</child>
+      <axis>
+        <xyz>0 -0.15519649054200446 -0.6122889798406019</xyz>
+        <limit>
+          <lower>1000000000.0</lower>
+          <upper>1.0e-09</upper>
+          <effort>132.41847775200097</effort>
+        </limit>
+      </axis>
+    </joint>
+
+    <model name="m2">
+      <link name="link2">
+        <inertial>
+          <mass>Infinity</mass>
+          <pose>0 0 -24.086141475656348 0 0 0</pose>
+        </inertial>
+        <sensor name="imu_sensor" type="imu">
+          <always_on>true</always_on>
+          <update_rate>60</update_rate>
+          <topic>/imu_data</topic>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>-2.227721170070158</stddev>
+          </noise>
+        </sensor>
+      </link>
+      <plugin name="random_plugin" filename="librandom_plugin.so">
+        <some_tag>another_value</some_tag>
+      </plugin>
+    </model>
+  </world>
+</sdf>

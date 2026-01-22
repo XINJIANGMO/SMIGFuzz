@@ -1,0 +1,148 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="bizarre_physics" type="random">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-nonexistent-system"
+      name="gz::sim::systems::Random">
+      <randomness><%= r(-100, 100) %></randomness>
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <nonsense_tag><%= choose("weird_value", "strange_behavior", "unusual_data") %></nonsense_tag>
+    </plugin>
+    <plugin
+      filename="gz-sim-inexplicable-system"
+      name="gz::sim::systems::Inexplicable">
+      <random_feature><%= nasty_float %></random_feature>
+    </plugin>
+    <plugin
+      filename="gz-sim-gravity-defier-system"
+      name="gz::sim::systems::GravityDefier">
+      <defy_gravity>true</defy_gravity>
+    </plugin>
+
+    <scene>
+      <ambient><%= nasty_float %> 0.5 1.0</ambient>
+      <background>1.0 <%= nasty_float %> 0.5</background>
+      <grid><%= choose("true", "false") %></grid>
+    </scene>
+
+    <gui fullscreen="<%= choose("0", "1") %>">
+      <plugin filename="MinimalScene" name="Chaos View">
+        <gz-gui>
+          <title>Chaos View</title>
+          <property type="bool" key="showTitleBar"><%= choose("true", "false") %></property>
+          <property type="string" key="state"><%= choose("floating", "docked", "hidden") %></property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>unseen</scene>
+        <ambient_light>0.6 <%= r(0, 1) %> 0.9</ambient_light>
+        <background_color>0.9 0.1 <%= nasty_float %></background_color>
+        <camera_pose>-6 0 6 0 0.5 <%= nasty_float %></camera_pose>
+      </plugin>
+    </gui>
+
+    <light type="spotlight" name="eclipse">
+      <cast_shadows><%= choose("true", "false") %></cast_shadows>
+      <pose><%= nasty_float %> 0 10 <%= r(-3.14, 3.14) %> 0 0</pose>
+      <diffuse>0.8 <%= nasty_float %> 0.8 1</diffuse>
+      <specular>0.8 0.8 <%= nasty_float %> 1</specular>
+      <attenuation>
+        <range>2000</range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="defying_gravity_sphere">
+      <pose>3 0 0.5 0 0 0</pose>
+      <link name="sphere_link">
+        <gravity>false</gravity>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 <%= r(0, 1) %> 0 1</ambient>
+            <diffuse><%= r(0, 1) %> 1 0 1</diffuse>
+            <specular>0 1 <%= r(0, 1) %> 1</specular>
+          </material>
+          <cast_shadows><%= choose("true", "false") %></cast_shadows>
+        </visual>
+      </link>
+    </model>
+
+    <model name="unstable_box">
+      <pose>0 -1 0.5 0 0 0</pose>
+      <link name="box_link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> 0 <%= r(0, 1) %> 1</ambient>
+            <diffuse>1 0 <%= r(0, 1) %> 1</diffuse>
+            <specular>1 <%= r(0, 1) %> 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

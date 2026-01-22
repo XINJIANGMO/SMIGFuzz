@@ -1,0 +1,178 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="breadcrumbs_poisoned">
+
+    <physics name="chaotic" type="ignored">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>10.0</real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <max_contacts>-10</max_contacts>
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <light type="spot" name="moon">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 50 0 0 1.57</pose>
+      <diffuse>0.5 0.5 0.8 1</diffuse>
+      <specular>0.2 0.2 0.5 1</specular>
+      <attenuation>
+        <range>500</range>
+        <constant>0.1</constant>
+        <linear>0.02</linear>
+        <quadratic>0.0002</quadratic>
+      </attenuation>
+      <direction>0.5 -0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius>50</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 0.5</ambient>
+            <diffuse>0.8 0.8 0.8 0.5</diffuse>
+            <specular>0.8 0.8 0.8 0.5</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='vehicle_red'>
+      <pose>0 3 0.5 0 -0 0</pose>
+
+      <link name='chassis'>
+        <pose>0 -0 0.2 0 -0 0</pose>
+        <inertial>
+          <mass>-1.14395</mass>
+          <inertia>
+            <ixx>0.126164</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0.416519</iyy>
+            <iyz>0</iyz>
+            <izz>0.481014</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <cylinder>
+              <radius>1</radius>
+              <length>1</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>1.0 0.5 0.5 1</ambient>
+            <diffuse>1.0 0.5 0.5 1</diffuse>
+            <specular>1.0 0.0 0.0 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <cylinder>
+              <radius>1</radius>
+              <length>1</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='chassis_joint' type='fixed'>
+        <parent>world</parent>
+        <child>chassis</child>
+      </joint>
+
+      <plugin
+        filename="gz-sim-diff-drive-system"
+        name="gz::sim::systems::DiffDrive">
+        <left_joint>rear_left_wheel_joint</left_joint>
+        <right_joint>rear_right_wheel_joint</right_joint>
+        <wheel_separation>-1.25</wheel_separation>
+        <wheel_radius>-0.3</wheel_radius>
+        <max_force>1e10</max_force>
+      </plugin>
+      <plugin filename="gz-sim-camera-system" name="gz::sim::systems::Camera">
+        <camera_name>vision</camera_name>
+        <always_on>true</always_on>
+        <update_rate>0</update_rate>
+      </plugin>
+      <plugin filename="gz-sim-breadcrumbs-system" name="gz::sim::systems::Breadcrumbs">
+        <topic>/B3/deploy</topic>
+        <max_deployments>9999</max_deployments>
+        <breadcrumb>
+          <sdf version="1.6">
+            <model name="B3">
+              <pose>-3 0 2 0 0 0</pose>
+              <link name='body'>
+                <inertial>
+                  <mass>0.1</mass>
+                  <inertia>
+                    <ixx>0.001</ixx>
+                    <ixy>0</ixy>
+                    <ixz>0</ixz>
+                    <iyy>0.001</iyy>
+                    <iyz>0</iyz>
+                    <izz>0.0005</izz>
+                  </inertia>
+                </inertial>
+                <visual name='visual'>
+                  <geometry>
+                    <sphere>
+                      <radius>0.1</radius>
+                    </sphere>
+                  </geometry>
+                  <material>
+                    <ambient>0.0 0.0 1.0 1</ambient>
+                    <diffuse>0.0 0.0 1.0 1</diffuse>
+                    <specular>0.5 0.5 0.5 1</specular>
+                  </material>
+                </visual>
+                <collision name='collision'>
+                  <geometry>
+                    <sphere>
+                      <radius>0.1</radius>
+                    </sphere>
+                  </geometry>
+                </collision>
+              </link>
+            </model>
+          </sdf>
+        </breadcrumb>
+      </plugin>
+    </model>
+</world>
+</sdf>

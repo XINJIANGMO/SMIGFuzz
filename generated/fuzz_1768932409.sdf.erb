@@ -1,0 +1,68 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <model name="chaotic_model">
+      <link name="chaotic_link">
+        <sensor name="altimeter" type="altimeter">
+          <always_on>1</always_on>
+          <update_rate>-9999</update_rate> <!-- Chaotic update rate -->
+          <topic>/dev/null</topic> <!-- A topic that goes nowhere -->
+          <altimeter>
+            <vertical_position>
+              <noise type="uniform"> <!-- Using uniform noise instead -->
+                <mean>NaN</mean> <!-- Nonsensical mean -->
+                <stddev>Infinity</stddev> <!-- Infinite standard deviation -->
+              </noise>
+            </vertical_position>
+            <vertical_velocity>
+              <noise type="uniform">
+                <mean>-1000</mean> <!-- Negative velocity mean -->
+                <stddev>-0.5</stddev> <!-- Negative standard deviation -->
+              </noise>
+            </vertical_velocity>
+          </altimeter>
+        </sensor>
+        <sensor name="random_sensor" type="logical_camera"> <!-- Rare sensor type -->
+          <always_on>1</always_on>
+          <update_rate><?= r() ?></update_rate> <!-- Randomized update rate -->
+          <topic>random_camera</topic>
+          <camera>
+            <horizontal_fov><?= nasty_float() ?></horizontal_fov> <!-- Poisonous FOV -->
+            <image>
+              <width><?= choose([32, 64, 128, 256]) ?></width> <!-- Random widths -->
+              <height><?= choose([24, 48, 96, 192]) ?></height> <!-- Random heights -->
+              <format><?= choose(['R8G8B8', 'BGR8', 'L8']) ?></format> <!-- Random format -->
+            </image>
+            <clip>
+              <near>-999999.99</near> <!-- Negative near clip -->
+              <far><?= r() * 10000 ?></far> <!-- Random far clip -->
+            </clip>
+          </camera>
+        </sensor>
+        <sensor name="custom_odometer" type="custom" gz:type="odometer">
+          <always_on>0</always_on> <!-- Turned off -->
+          <update_rate><?= r() * -100 ?></update_rate> <!-- Negative random update -->
+          <topic>odometer</topic>
+          <gz:odometer>
+            <noise type="gaussian">
+              <mean><?= choose([-1, 0, 1, 9999]) ?></mean> <!-- Extreme means -->
+              <stddev><?= nasty_float() ?></stddev> <!-- Poisonous stddev -->
+            </noise>
+          </gz:odometer>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

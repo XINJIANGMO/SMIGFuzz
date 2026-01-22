@@ -1,0 +1,87 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion failure in the `dart/dart/dynamics/point_mass.cpp` file, we need to focus on causing `mImplicitPi` to become NaN. The assertion `DART_ASSERT(!math::isNan(mImplicitPi));` implies that if the calculation of `mImplicitPi` becomes NaN, the assertion will fail. 
+
+We can achieve this by manipulating the `getMass()`, `mParentSoftBodyNode->getDampingCoefficient()`, and `mParentSoftBodyNode->getVertexSpringStiffness()` values to extreme or illegal values causing the division or other operations to result in NaN.
+
+Here's a revised SDF document with modifications intended to break the assertion:
+
+```xml
+<sdf version="1.8">
+  <world name="default">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+    <light name="sun" type="directional"/>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="extreme_point_mass">
+      <link name="link">
+        <inertial>
+          <mass>0.0</mass> <!-- Attempt to create division by zero -->
+          <pose>0 0 0 0 0 0</pose>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <damping>
+          <linear>1e308</linear> <!-- Extremely high damping value -->
+          <angular>1e308</angular>
+        </damping>
+        <spring>
+          <stiffness>1e308</stiffness> <!-- Extremely high stiffness value -->
+        </spring>
+      </link>
+    </model>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Simple Arm</uri>
+      <plugin filename="build/libJointPositionRandomizer.so" name="reset_plugin::JointPositionRandomizer"/>
+    </include>
+  </world>
+</sdf>
+```
+
+### Key Changes:
+- **mass**: Set to `0.0` to potentially cause a division by zero in `mPsi`.
+- **damping and stiffness**: Set to `1e308` to push operations towards overflow, leading to NaN results.
+  
+By setting the mass to zero, we can make `mPsi` and `mImplicitPsi` potentially infinite, resulting in NaN when further calculations are performed. The extreme values for damping and stiffness are intended to exacerbate these calculations. This combination should trigger the assertion due to illegal numeric operations.

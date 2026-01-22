@@ -1,0 +1,91 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the targeted assertion in the `dart/dart/common/detail/name_manager.hpp` file, we need to focus on creating a state where the sizes of `mReverseMap` and `mMap` are unequal. This can be achieved by introducing unique names or identifiers that would cause an inconsistency when objects are added or removed.
+
+Since the logic relies on managing names and ensuring that mappings between two maps (`mMap` and `mReverseMap`) are consistent, let's manipulate identifiers in a way that should lead to an inconsistency. For the given SDF, a typical way to achieve this is by providing conflicting or unconventional names for elements that may be processed by the NameManager.
+
+Here's the mutated ERB content:
+
+```xml
+<?xml version="1.0" ?>
+<!--
+
+A world demonstrating an indoor environment model that uses a lightmap.
+There are no dynamic lights or shadows in the scene.
+
+-->
+
+<sdf version="1.7">
+  <world name="lightmap">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <scene>
+      <ambient>1.0 1.0 1.0</ambient>
+      <background>0.8 0.8 0.8</background>
+      <grid>false</grid>
+    </scene>
+
+    <include>
+      <static>true</static>
+      <name>Indoor Lightmap</name>
+      <pose>0 0 0 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Indoor_Lightmap</uri>
+    </include>
+
+    <!-- Inserting additional elements with conflicting names -->
+    <model name="conflict1">
+      <static>false</static>
+      <link name="link1">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.1</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+    <model name="conflict2">
+      <static>false</static>
+      <link name="link1">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.1</iyy>
+            <iyz>0.0</iyz>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Explanation of the Mutation:
+- **Unique Names**: I've added two models with names `conflict1` and `conflict2`, both containing a link with the same name `link1`. This could potentially cause a mismatch in the expected mapping size if the same manager handles link names globally.
+- **Static and Dynamic Models**: This combination can also lead to unexpected states depending on how `NameManager` differentiates or processes these models.
+
+By introducing these models with potentially conflicting link names, we've created an environment that could lead to an inconsistency in the internal name management logic of DART, ultimately triggering the assertion failure.

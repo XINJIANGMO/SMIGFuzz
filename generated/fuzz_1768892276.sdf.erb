@@ -1,0 +1,148 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_kinetic_energy_monitor">
+
+    <physics name="chaos_physics" type="ode">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>0.5</real_time_factor>
+      <gravity>0 0 20</gravity>
+    </physics>
+    
+    <plugin
+      filename="gz-sim-wind-system"
+      name="gz::sim::systems::Wind">
+      <topic>/model/sphere/wind</topic>
+    </plugin>
+    
+    <plugin
+      filename="gz-sim-magnetic-system"
+      name="gz::sim::systems::Magnetic">
+      <intensity>500</intensity>
+    </plugin>
+
+    <light type="spot" name="chaotic_light">
+      <cast_shadows>true</cast_shadows>
+      <pose>5 5 15 0.1 0.2 0.3</pose>
+      <diffuse>0 1 0 1</diffuse>
+      <specular>1 0 0 1</specular>
+      <attenuation>
+        <range>500</range>
+        <constant>0.5</constant>
+        <linear>0.3</linear>
+        <quadratic>0.2</quadratic>
+      </attenuation>
+      <direction>-0.9 -0.1 -0.5</direction>
+    </light>
+
+    <model name="dynamic_ground_plane">
+      <static>true</static>
+      <link name="dynamic_link">
+        <collision name="dynamic_collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="dynamic_visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.2 0 0.8 1</ambient>
+            <diffuse>0.2 0 0.8 1</diffuse>
+            <specular>0.2 0 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="chaotic_sphere">
+      <pose>10 10 5 0 0 0</pose>
+      <link name="chaotic_sphere_link">
+        <inertial>
+          <inertia>
+            <ixx>-1</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-1</iyy>
+            <iyz>0</iyz>
+            <izz>-1</izz>
+          </inertia>
+          <mass>-10.0</mass>
+        </inertial>
+        <collision name="chaotic_sphere_collision">
+          <geometry>
+            <sphere>
+              <radius>2.0</radius>
+            </sphere>
+          </geometry>
+        </collision>
+
+        <visual name="chaotic_sphere_visual">
+          <geometry>
+            <sphere>
+              <radius>2.0</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <specular>1 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <plugin
+        filename="gz-sim-kinetic-energy-monitor-system"
+        name="gz::sim::systems::KineticEnergyMonitor">
+        <link_name>chaotic_sphere_link</link_name>
+        <kinetic_energy_threshold>-500</kinetic_energy_threshold>
+      </plugin>
+
+    </model>
+
+    <model name="unexpected_model">
+      <pose>-5 0 0 0 0 0</pose>
+      <link name="unexpected_link">
+        <inertial>
+          <mass>1e10</mass>
+        </inertial>
+        <visual name="unexpected_visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 0.5 1</ambient>
+            <diffuse>0.5 0.5 0.5 1</diffuse>
+            <specular>0.5 0.5 0.5 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <plugin
+        filename="gz-sim-noise-system"
+        name="gz::sim::systems::Noise">
+        <magnitude>1000</magnitude>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,93 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the target assertion `DART_ASSERT(myWorld != nullptr);`, we need to ensure that the world cannot be successfully created or initialized. In this context, one possible approach is to corrupt the configuration in a way that makes the file unreadable or the world unconstructable.
+
+Since the assertion checks for a non-null pointer, causing the file to be unparseable or introducing incompatible parameters is a valid strategy. We will focus on introducing extreme parameters in the XML that might cause the parsing or initialization to fail.
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="corrupted_air_pressure_sensor">
+    <physics name="fast" type="ignored">
+      <real_time_factor>0</real_time_factor>
+    </physics>
+
+    <gz:policies>
+      <include_server_config_plugins>false</include_server_config_plugins>
+    </gz:policies>
+    <plugin
+      filename="gz-sim-air-pressure-system"
+      name="gz::sim::systems::AirPressure">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="air_pressure_model">
+      <static>true</static>
+      <pose>4 0 3.0 0 0.0 3.14</pose>
+      <link name="link">
+        <pose>0.05 0.05 0.05 0 0 0</pose>
+        <inertial>
+          <mass>-1e5</mass>
+          <inertia>
+            <ixx>-1e5</ixx>
+            <iyy>-1e5</iyy>
+            <izz>-1e5</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1e8 1e8 1e8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1e8 1e8 1e8</size>
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="air_pressure_sensor" type="air_pressure">
+          <always_on>1</always_on>
+          <update_rate>30</update_rate>
+          <visualize>true</visualize>
+          <air_pressure>
+            <reference_altitude>-1e5</reference_altitude>
+            <pressure>
+              <noise type="gaussian">
+                <mean>1e308</mean>
+                <stddev>1e308</stddev>
+              </noise>
+            </pressure>
+          </air_pressure>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Explanation
+
+1. **Negative Mass and Inertia**: These values are set to extreme negative numbers (`-1e5`), which should be invalid for physical properties.
+2. **Excessively Large Geometry**: The size of the box in the collision and visual elements is set to `1e8`, which is an extreme size and could cause issues in model parsing.
+3. **Noise Parameters**: Using extremely large values (`1e308`) for the mean and standard deviation in the noise section of the air pressure sensor can potentially lead to overflow or parsing errors.
+4. **Negative Reference Altitude**: A negative value for the reference altitude (`-1e5`) is nonsensical and could cause the simulation initialization to fail.
+
+These changes collectively aim to make the SDF file unprocessable or the world invalid, triggering the assertion failure.

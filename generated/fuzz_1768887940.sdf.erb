@@ -1,0 +1,67 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="m1">
+    <link name="link1">
+      <sensor name='distortion_camera' type='camera'>
+        <visualize>1</visualize>
+        <camera>
+          <horizontal_fov>4.71238898038</horizontal_fov>
+          <image>
+            <width>16384</width>
+            <height>16384</height>
+            <format>L16</format>
+          </image>
+          <clip>
+            <near>-10</near>
+            <far>1e9</far>
+          </clip>
+          <distortion>
+            <k1>10</k1>
+            <k2>-10</k2>
+            <k3>5</k3>
+            <p1>1000</p1>
+            <p2>-1000</p2>
+            <center>1.5 -0.5</center>
+          </distortion>
+        </camera>
+        <always_on>true</always_on>
+        <update_rate>1e6</update_rate>
+        <topic>/test/integration/DistortionCameraPlugin_imagesWithBuiltinSDF</topic>
+        <plugin name="random_plugin" filename="librandom.so">
+          <random_tag>random_value</random_tag>
+        </plugin>
+      </sensor>
+      <sensor name='magical_force_sensor' type='force_torque'>
+        <always_on>false</always_on>
+        <update_rate>-1</update_rate>
+        <topic>/force/sensor/topic</topic>
+        <force_torque>
+          <frame>child</frame>
+          <measure_direction>parent_to_child</measure_direction>
+          <force>
+            <x>-9.81</x>
+            <y>0</y>
+            <z>0</z>
+          </force>
+          <torque>
+            <x>0</x>
+            <y>0</y>
+            <z>9.81</z>
+          </torque>
+        </force_torque>
+      </sensor>
+    </link>
+  </model>
+</sdf>

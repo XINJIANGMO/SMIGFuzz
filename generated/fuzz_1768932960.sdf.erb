@@ -1,0 +1,146 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="<%= choose('chaotic_world', 'distorted_physics') %>">
+    <physics name="<%= choose('fast', 'ultra_slow') %>" type="ignored">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <solver>
+        <type><%= choose('quick', 'precise') %></type>
+        <iters><%= choose(-1, 50, 100) %></iters>
+      </solver>
+    </physics>
+
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine><%= choose('ogre2', 'vulkan') %></render_engine>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+      <mute_audio><%= [true, false].sample %></mute_audio>
+    </plugin>
+
+    <model name="<%= choose('box', 'weird_box') %>">
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> 0 0 0</pose>
+      <static><%= [true, false].sample %></static>
+      <link name="link">
+        <collision name="collision_0">
+          <geometry>
+            <box><size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size></box>
+          </geometry>
+        </collision>
+        <visual name="visual_0">
+          <geometry>
+            <box><size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size></box>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="camera">
+      <static><%= [true, false].sample %></static>
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></pose>
+      <link name="link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="camera" type="<%= choose('camera', 'logical_camera', 'altimeter') %>">
+          <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> 0 0 0</pose>
+          <camera>
+            <horizontal_fov><%= nasty_float %></horizontal_fov>
+            <image>
+              <width><%= nasty_float %></width>
+              <height><%= nasty_float %></height>
+            </image>
+            <clip>
+              <near><%= nasty_float %></near>
+              <far><%= nasty_float %></far>
+            </clip>
+            <noise>
+              <type><%= choose('gaussian', 'salt_and_pepper', 'none') %></type>
+              <mean><%= nasty_float %></mean>
+              <stddev><%= nasty_float %></stddev>
+            </noise>
+          </camera>
+          <always_on><%= [true, false].sample %></always_on>
+          <update_rate><%= r(0, 100) %></update_rate>
+          <visualize><%= [true, false].sample %></visualize>
+          <topic>camera</topic>
+        </sensor>
+      </link>
+    </model>
+
+    <model name="default_topics">
+      <pose><%= r(-20, 20) %> <%= r(-20, 20) %> <%= r(-20, 20) %> 0 0 0</pose>
+      <static><%= [true, false].sample %></static>
+      <link name="camera_link">
+        <sensor name="camera" type="camera">
+          <update_rate><%= r(-100, 100) %></update_rate>
+          <camera>
+            <horizontal_fov><%= nasty_float %></horizontal_fov>
+            <image>
+              <width><%= nasty_float %></width>
+              <height><%= nasty_float %></height>
+            </image>
+            <clip>
+              <near><%= nasty_float %></near>
+              <far><%= nasty_float %></far>
+            </clip>
+          </camera>
+        </sensor>
+      </link>
+
+      <link name="random_sensor_link">
+        <sensor name="<%= choose('custom_sensor', 'nonexistent_sensor') %>" type="<%= choose('magnetometer', 'contact', 'altimeter') %>">
+          <update_rate><%= r(-200, 200) %></update_rate>
+          <noise>
+            <type><%= choose('gaussian', 'white_noise', 'none') %></type>
+            <mean><%= nasty_float %></mean>
+            <stddev><%= nasty_float %></stddev>
+          </noise>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

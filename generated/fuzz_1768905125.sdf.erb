@@ -1,0 +1,89 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="blimp">
+
+    <physics name="1ms" type="ode">
+      <max_step_size>1e308</max_step_size> <!-- Extremely large time step -->
+      <real_time_factor>0</real_time_factor> <!-- Set to zero to create a possible deadlock situation -->
+    </physics>
+
+    <gravity>0 0 9.81</gravity> <!-- Inverted gravity -->
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density>Infinity</uniform_fluid_density> <!-- Infinite fluid density -->
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows> <!-- Turning off shadows -->
+      <pose>0 0 -1e308 0 0 0</pose> <!-- Impossibly low position -->
+      <diffuse>1 0 0 1</diffuse> <!-- Red light -->
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>NaN</range> <!-- Invalid range -->
+        <constant>0</constant> <!-- No constant attenuation -->
+        <linear>-0.01</linear> <!-- Negative linear attenuation -->
+        <quadratic>-0.001</quadratic> <!-- Negative quadratic attenuation -->
+      </attenuation>
+      <direction>1e308 -1e308 1e308</direction> <!-- Overflowing direction vector -->
+    </light>
+
+    <model name="ground_plane">
+      <static>false</static> <!-- Ground plane should not be static -->
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>1 1 1</normal> <!-- Invalid normal for a plane -->
+              <size>NaN NaN</size> <!-- Invalid size -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>1 1 1</normal> <!-- Invalid normal for a plane -->
+              <size>0 0</size> <!-- Zero size plane -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>-1 -1 -1 1</ambient> <!-- Negative ambient values -->
+            <diffuse>2 2 2 1</diffuse> <!-- Values greater than 1 for diffuse -->
+            <specular>NaN NaN NaN 1</specular> <!-- Invalid specular values -->
+          </material>
+        </visual>
+      </link>
+    </model>
+    <include>
+      <uri>
+        https://fuel.gazebosim.org/1.0/hkotze/models/nonexistent-airship
+      </uri> <!-- Non-existent model -->
+    </include>
+  </world>
+</sdf>

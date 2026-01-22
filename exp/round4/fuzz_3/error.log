@@ -1,0 +1,43 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Utils.cc:132][0m [/sdf/world[@name="default"]/physics[@name="fast"]/gravity:/home/momo/w_s/func_packages_sim9/erb_fuzz/generated/fuzz_1768465163.sdf:L8]: XML Element[gravity], child of element[physics], not defined in SDF. Copying[gravity] as children of [physics].
+[1;33mWarning [Cylinder.cc:109][0m Value of <length> is negative. Using default value of 1.
+
+ODE INTERNAL ERROR 1: assertion "lo[k] <= 0 && hi[k] >= 0" failed in dSolveLCP() [./dart/external/odelcpsolver/lcp.cpp:791]
+Stack trace (most recent call last):
+#31   Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x729a4802a1c9, in 
+#30   Object "gz sim -r -s --iterations 2000 generated/fuzz_1768465163.sdf", at 0x599f588ac186, in 
+#29   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a484b9192, in ruby_run_node
+#28   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a484b4e5b, in 
+#27   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a48657b39, in rb_vm_exec
+#26   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a486545db, in 
+#25   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a486500fe, in 
+#24   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a4864d8ef, in 
+#23   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x729a47ea7b13, in 
+#22   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x729a486163bb, in rb_nogvl
+#21   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x729a47ea743b, in 
+#20   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x729a47f6a0bd, in ffi_call
+#19   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x729a47f673ee, in 
+#18   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x729a47f6ab15, in 
+#17   Object "/home/momo/w_s/install/lib/libgz-sim9-gz.so.9.5.0", at 0x729a4459da03, in runServer
+#16   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x729a40c2d337, in gz::sim::v9::Server::Run(bool, unsigned long, bool)
+#15   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x729a40c9a728, in 
+#14   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x729a40cd4d3b, in gz::sim::v9::SimulationRunner::Run(unsigned long)
+#13   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x729a40cd5d3d, in gz::sim::v9::SimulationRunner::Step(gz::sim::v9::UpdateInfo const&)
+#12   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x729a40cd21fe, in gz::sim::v9::SimulationRunner::UpdateSystems()
+#11   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x729a2ad4d907, in 
+#10   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x729a2ad6cab1, in 
+#9    Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x729a2ae3377c, in 
+#8    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x729a2166084d, in 
+#7    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x729a209a966c, in dart::simulation::World::step(bool)
+#6    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x729a209895b0, in dart::constraint::ConstraintSolver::solveConstrainedGroups()
+#5    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x729a20985457, in dart::constraint::BoxedLcpConstraintSolver::solveConstrainedGroup(dart::constraint::ConstrainedGroup&)
+#4    Object "/lib/x86_64-linux-gnu/libdart-external-odelcpsolver.so.6.13", at 0x729a2b589903, in dart::external::ode::dSolveLCP(int, double*, double*, double*, double*, int, double*, double*, int*, bool)
+#3    Object "/lib/x86_64-linux-gnu/libdart-external-odelcpsolver.so.6.13", at 0x729a2b585587, in dart::external::ode::dDebug(int, char const*, ...)
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x729a480288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x729a4804527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x729a4809eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 1494158 1000)
+Aborted (core dumped)

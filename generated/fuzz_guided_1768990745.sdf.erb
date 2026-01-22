@@ -1,0 +1,71 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <model name="trigger_assertion">
+      <static>false</static>
+      <link name="link1">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+      <link name="link2"/>
+      <joint name="revolute_joint" type="revolute">
+        <parent>link1</parent>
+        <child>link2</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <lower>-1000</lower>
+            <upper>1000</upper>
+          </limit>
+          <dynamics>
+            <damping>0</damping>
+            <friction>0</friction>
+          </dynamics>
+        </axis>
+        <physics>
+          <ode>
+            <implicit_spring_damper>1</implicit_spring_damper>
+            <cfm>inf</cfm>
+            <erp>inf</erp>
+          </ode>
+        </physics>
+      </joint>
+    </model>
+    <plugin name="plugin" filename="libgazebo_ros_api_plugin.so">
+      <robotNamespace>/gazebo</robotNamespace>
+      <rosDebugLevel>nao</rosDebugLevel>
+    </plugin>
+    <physics type="dart">
+      <gravity>0 0 -9.81</gravity>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+  </world>
+</sdf>
+```
+
+**Explanation:**
+
+- **Invalid Usage of `cfm` and `erp`**: Set to `inf`, which can cause internal computation issues leading to dereferencing a null pointer.
+- **Robot Namespace**: Set to a non-standard value (`nao`) in the `plugin` to introduce further inconsistencies.
+- **Joint Configurations**: Extreme joint limits with a very large range, potentially leading to undefined behavior in the dynamics computation.
+- **Damping and Friction**: Set to zero to avoid stabilization effects which might mask or prevent reaching ill-conditioned states.
+
+The above configuration aims to induce an environment where the `getVelocityChange()` function could be called with a `nullptr` for the `vel` parameter due to the invalid or undefined state of the simulation world.

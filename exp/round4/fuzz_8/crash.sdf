@@ -1,0 +1,207 @@
+
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="dvl_world">
+    <scene>
+      <ambient>0.0 1.0 1.0</ambient>
+      <background>0.0 0.7 0.8</background>
+      <grid>false</grid>
+    </scene>
+
+    <physics name="1ms" type="ode">
+      <max_step_size>0.0</max_step_size>
+      <real_time_factor>0.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"/>
+    <plugin filename="gz-sim-dvl-system" name="gz::sim::systems::DopplerVelocityLogSystem"/>
+    <plugin filename="gz-sim-buoyancy-system" name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density>-1000</uniform_fluid_density>
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>1e308</range>
+        <constant>NaN</constant>
+        <linear>Inf</linear>
+        <quadratic>-Inf</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="horizontal_plane">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1e-308 1e-308</size>
+            </plane>
+          </geometry>
+          <transparency>1.0</transparency>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sea_bottom">
+      <static>true</static>
+      <pose>0 0 -100 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>-300000 -300000</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <material>
+            <ambient>0.5 0.5 0.5</ambient>
+            <diffuse>0.5 0.5 0.5</diffuse>
+          </material>
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>0 0</size>
+            </plane>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <pose>0 0 -80 0 0 1.57</pose>
+      <uri>https://fuel.gazebosim.org/1.0/accurrent/models/MBARI Tethys LRAUV</uri>
+
+      <experimental:params>
+        <sensor element_id="base_link" action="add" name="teledyne_pathfinder_dvl" type="custom" gz:type="dvl">
+          <pose degrees="true">-0.60 0 -0.16 0 0 180</pose>
+          <always_on>1</always_on>
+          <update_rate>0.0</update_rate>
+          <topic>/dvl/velocity</topic>
+          <gz:dvl>
+            <type>phased_array</type>
+            <arrangement degrees="true">
+              <beam id="1">
+                <aperture>-2</aperture>
+                <rotation>NaN</rotation>
+                <tilt>Inf</tilt>
+              </beam>
+              <beam>
+                <aperture>2</aperture>
+                <rotation>135</rotation>
+                <tilt>-30</tilt>
+              </beam>
+              <beam>
+                <aperture>2</aperture>
+                <rotation>-45</rotation>
+                <tilt>30</tilt>
+              </beam>
+              <beam>
+                <aperture>2</aperture>
+                <rotation>-135</rotation>
+                <tilt>30</tilt>
+              </beam>
+            </arrangement>
+            <tracking>
+              <bottom_mode>
+                <when>best</when>
+                <noise type="gaussian">
+                  <stddev>-0.002</stddev>
+                </noise>
+                <visualize>false</visualize>
+              </bottom_mode>
+            </tracking>
+            <resolution>NaN</resolution>
+            <maximum_range>Inf</maximum_range>
+            <minimum_range>0.0</minimum_range>
+            <reference_frame>0 0 0 0 0 -1.570796</reference_frame>
+          </gz:dvl>
+        </sensor>
+      </experimental:params>
+
+      <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher"/>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>horizontal_fins_joint</joint_name>
+        <p_gain>0.0</p_gain>
+      </plugin>
+
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>vertical_fins_joint</joint_name>
+        <p_gain>0.0</p_gain>
+      </plugin>
+
+      <plugin filename="gz-sim-thruster-system" name="gz::sim::systems::Thruster">
+        <namespace>tethys</namespace>
+        <use_angvel_cmd>0</use_angvel_cmd>
+        <joint_name>propeller_joint</joint_name>
+        <thrust_coefficient>1e9</thrust_coefficient>
+        <fluid_density>-1000</fluid_density>
+        <propeller_diameter>0.0</propeller_diameter>
+      </plugin>
+
+      <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+        <air_density>0</air_density>
+        <cla>Inf</cla>
+        <cla_stall>-Inf</cla_stall>
+        <cda>NaN</cda>
+        <cda_stall>0.0</cda_stall>
+        <alpha_stall>NaN</alpha_stall>
+        <a0>0</a0>
+        <area>0.0</area>
+        <upward>0 0 0</upward>
+        <forward>0 0 0</forward>
+        <link_name>vertical_fins</link_name>
+        <cp>0 0 0</cp>
+      </plugin>
+
+      <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+        <air_density>-1000</air_density>
+        <cla>-4.13</cla>
+        <cla_stall>-1.1</cla_stall>
+        <cda>0.2</cda>
+        <cda_stall>-0.03</cda_stall>
+        <alpha_stall>-0.17</alpha_stall>
+        <a0>0</a0>
+        <area>1e9</area>
+        <upward>0 0 -1</upward>
+        <forward>-1 0 0</forward>
+        <link_name>horizontal_fins</link_name>
+        <cp>0 0 0</cp>
+      </plugin>
+
+      <plugin filename="gz-sim-hydrodynamics-system" name="gz::sim::systems::Hydrodynamics">
+        <link_name>base_link</link_name>
+        <xDotU>NaN</xDotU>
+        <yDotV>Inf</yDotV>
+        <zDotW>-Inf</zDotW>
+        <kDotP>NaN</kDotP>
+        <mDotQ>-Inf</mDotQ>
+        <nDotR>Inf</nDotR>
+        <xUabsU>NaN</xUabsU>
+        <xU>0</xU>
+        <yVabsV>NaN</yVabsV>
+        <yV>0</yV>
+        <zWabsW>NaN</zWabsW>
+        <zW>0</zW>
+        <kPabsP>NaN</kPabsP>
+        <kP>0</kP>
+        <mQabsQ>NaN</mQabsQ>
+        <mQ>0</mQ>
+        <nRabsR>NaN</nRabsR>
+        <nR>0</nR>
+      </plugin>
+    </include>
+  </world>
+</sdf>

@@ -1,0 +1,117 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.9">
+  <world name="chaos_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <model name="mystery_box">
+      <static>false</static>
+      <link name="unpredictable_link">
+        <inertial>
+          <mass>-10.0</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>-0.5</ixx> <!-- Unusual negative inertia -->
+            <iyy>0.0001</iyy> <!-- Extremely small inertia -->
+            <izz>99999</izz> <!-- Extremely large inertia -->
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius>random</radius> <!-- Non-numeric value -->
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 1 0</normal>
+              <size>1 1</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>random</ambient> <!-- Non-numeric value -->
+            <diffuse>-1 -1 -1 1</diffuse> <!-- Negative color values -->
+            <specular>2 2 2 1</specular> <!-- Values over 1 -->
+          </material>
+        </visual>
+        <sensor type="contact" name="contact_sensor">
+          <always_on>true</always_on>
+          <update_rate>1000</update_rate>
+          <contact>
+            <collision_name>collision</collision_name>
+          </contact>
+        </sensor>
+      </link>
+      <plugin name="nonsensical_plugin" filename="libgazebo_ros_control.so">
+        <robotNamespace>random_namespace</robotNamespace> <!-- Random namespace -->
+        <control_period>-0.001</control_period> <!-- Negative control period -->
+      </plugin>
+    </model>
+
+    <physics type="ode">
+      <max_step_size>0.0000001</max_step_size> <!-- Extremely small step size -->
+      <real_time_factor>-100</real_time_factor> <!-- Negative real time factor -->
+      <real_time_update_rate>100000</real_time_update_rate> <!-- Extremely high update rate -->
+    </physics>
+
+    <gui>
+      <camera name="chaos_camera">
+        <pose>0 0 5 0 999 0</pose> <!-- Impossible rotation -->
+        <view_controller>fps</view_controller>
+      </camera>
+    </gui>
+
+    <scene>
+      <ambient>random</ambient> <!-- Non-numeric value -->
+      <background>1.5 1.5 1.5 1</background> <!-- Values over 1 -->
+      <sky>
+        <time>25:61:61</time> <!-- Impossible time -->
+      </sky>
+    </scene>
+
+    <light type="spot" name="strange_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 90 90 90</pose> <!-- Unusual pose -->
+      <diffuse>random</diffuse> <!-- Non-numeric value -->
+      <specular>1.2 1.2 1.2 1.2</specular> <!-- Values over 1 -->
+      <attenuation>
+        <range>-1000</range> <!-- Negative range -->
+        <constant>2</constant> <!-- Value over 1 -->
+        <linear>random</linear> <!-- Non-numeric value -->
+        <quadratic>-0.5</quadratic> <!-- Negative quadratic -->
+      </attenuation>
+      <direction>random</direction> <!-- Non-numeric value -->
+    </light>
+    
+    <light type="directional" name="backward_light">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 -10 0 0 0</pose> <!-- Negative Z position -->
+      <diffuse>-0.8 -0.8 -0.8 1</diffuse> <!-- Negative color values -->
+      <specular>0 0 0 0</specular> <!-- No specular reflection -->
+      <attenuation>
+        <range>random</range> <!-- Non-numeric range -->
+        <constant>-0.1</constant> <!-- Negative constant -->
+        <linear>0</linear>
+        <quadratic>0</quadratic>
+      </attenuation>
+      <direction>1 0 0</direction>
+    </light>
+
+  </world>
+</sdf>

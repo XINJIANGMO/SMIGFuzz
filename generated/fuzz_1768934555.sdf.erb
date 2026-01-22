@@ -1,0 +1,221 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+# Helper methods
+def r
+  rand(0..10000)
+end
+
+def choose(*args)
+  args.sample
+end
+
+def nasty_float
+  "#{rand(-100000.0..100000.0)}"
+end
+
+def boolean
+  choose(true, false)
+end
+%>
+<?xml version="1.0" ?>
+
+<sdf version="1.9">
+  <world name="chaotic_world">
+
+    <gui fullscreen="<%= boolean %>">
+
+      <!-- 3D scene with random properties -->
+      <plugin filename="RandomScenePlugin" name="3D Chaos View">
+        <gz-gui>
+          <title>3D Chaos View</title>
+          <property type="bool" key="showTitleBar"><%= boolean %></property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+
+        <engine><%= choose('ogre2', 'ogre1', 'bullet', 'simbody') %></engine>
+        <scene>chaotic_scene</scene>
+        <camera_clip>
+          <near><%= nasty_float %></near>
+          <far><%= nasty_float %></far>
+        </camera_clip>
+        <camera_pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></camera_pose>
+      </plugin>
+
+      <!-- Plugins with nonsensical combinations -->
+      <plugin filename="EntityContextMenuPlugin" name="Entity Chaos Menu">
+        <gz-gui>
+          <property key="state" type="string"><%= choose('floating', 'docked') %></property>
+          <property key="width" type="double"><%= r %></property>
+          <property key="height" type="double"><%= r %></property>
+          <property key="showTitleBar" type="bool"><%= boolean %></property>
+        </gz-gui>
+      </plugin>
+      
+      <plugin filename="GzSceneManager" name="Scene Chaos Manager">
+        <gz-gui>
+          <property key="resizable" type="bool"><%= boolean %></property>
+          <property key="width" type="double"><%= r %></property>
+          <property key="height" type="double"><%= r %></property>
+          <property key="state" type="string"><%= choose('floating', 'minimized') %></property>
+          <property key="showTitleBar" type="bool"><%= boolean %></property>
+        </gz-gui>
+      </plugin>
+
+      <!-- Unusual combination of plugins -->
+      <plugin filename="CameraTracking" name="Camera Random Tracking">
+        <gz-gui>
+          <property key="resizable" type="bool"><%= boolean %></property>
+          <property key="width" type="double"><%= r %></property>
+          <property key="height" type="double"><%= r %></property>
+          <property key="state" type="string"><%= choose('floating', 'hidden') %></property>
+          <property key="showTitleBar" type="bool"><%= boolean %></property>
+        </gz-gui>
+      </plugin>
+
+      <plugin filename="SelectEntities" name="Select Random Entities">
+        <gz-gui>
+          <anchors target="Select entities chaos">
+            <line own="right" target="center"/>
+            <line own="top" target="bottom"/>
+          </anchors>
+          <property key="resizable" type="bool"><%= boolean %></property>
+          <property key="width" type="double"><%= r %></property>
+          <property key="height" type="double"><%= r %></property>
+          <property key="state" type="string"><%= choose('floating', 'docked') %></property>
+          <property key="showTitleBar" type="bool"><%= boolean %></property>
+        </gz-gui>
+      </plugin>
+
+      <plugin filename="Lights" name="Random Lights">
+        <gz-gui>
+          <property key="resizable" type="bool"><%= boolean %></property>
+          <property key="x" type="double"><%= r %></property>
+          <property key="y" type="double"><%= r %></property>
+          <property key="width" type="double"><%= r %></property>
+          <property key="height" type="double"><%= r %></property>
+          <property key="state" type="string"><%= choose('floating', 'docked') %></property>
+          <property key="showTitleBar" type="bool"><%= boolean %></property>
+          <property key="cardBackground" type="string"><%= choose('#666666', '#777777', '#888888') %></property>
+        </gz-gui>
+      </plugin>
+
+      <!-- Apply Force and Torque with extreme values -->
+      <plugin filename="ApplyForceTorque">
+        <gz-gui>
+          <property type="string" key="state">docked_collapsed</property>
+        </gz-gui>
+
+        <rotation_stiffness><%= nasty_float %></rotation_stiffness>
+        <position_stiffness><%= nasty_float %></position_stiffness>
+      </plugin>
+
+    </gui>
+
+    <physics name="chaos_physics" type="random">
+      <dart>
+        <collision_detector><%= choose('bullet', 'dart') %></collision_detector>
+      </dart>
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+
+    <!-- Random use of plugins -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine><%= choose('ogre2', 'ogre1') %></render_engine>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <plugin
+      filename="gz-sim-buoyancy-system"
+      name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density><%= r %></default_density>
+        <density_change>
+          <above_depth><%= nasty_float %></above_depth>
+          <density><%= nasty_float %></density>
+        </density_change>
+      </graded_buoyancy>
+      <enable><%= choose('Tethys', 'ChaosEntity') %></enable>
+    </plugin>
+
+    <gravity><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></gravity>
+
+    <scene>
+      <ambient><%= r %> <%= r %> <%= r %> 1</ambient>
+      <grid><%= boolean %></grid>
+      <sky></sky>
+    </scene>
+
+    <include>
+      <name>Random Lake House</name>
+      <uri>https://fuel.simsim.org/1.0/OpenRobotics/models/Lake House</uri>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+    </include>
+    
+    <model name="random_spheres">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <link name="random_sphere_no_added_mass">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz>0</ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+
+        <collision name="random_sphere_no_added_mass_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+
+        <visual name="random_sphere_no_added_mass_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= r %> <%= r %> <%= r %> 1</ambient>
+            <diffuse><%= r %> <%= r %> <%= r %> 1</diffuse>
+            <specular><%= r %> <%= r %> <%= r %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,163 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="tile_world_extreme">
+    <plugin
+      filename="<%= choose('gz-sim-magnetic-field-system.so', 'gz-sim-vector-math-system.so') %>"
+      name="<%= choose('gz::sim::systems::MagneticField', 'gz::sim::systems::VectorMath') %>">
+    </plugin>
+    <plugin
+      filename="gz-sim-depth-camera-system.so"
+      name="gz::sim::systems::DepthCamera">
+    </plugin>
+    <gui fullscreen="1">
+      <plugin filename="GzScene3D" name="ChaosView">
+        <gz-gui>
+          <title>Chaos 3D View</title>
+          <property type="bool" key="showTitleBar"><%= choose('true', 'false') %></property>
+          <property type="string" key="state">floating</property>
+        </gz-gui>
+
+        <engine>ogre2</engine>
+        <scene>extreme_scene</scene>
+        <ambient_light><%= "#{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float}" %></ambient_light>
+        <background_color><%= "#{nasty_float} #{nasty_float} #{nasty_float}" %></background_color>
+        <camera_pose><%= "#{r(-10, 10)} #{r(-10, 10)} #{r(-10, 10)} #{r(-10, 10)} #{r(-10, 10)} #{r(-10, 10)}" %></camera_pose>
+      </plugin>
+    </gui>
+
+    <include>
+      <static><%= choose('true', 'false') %></static>
+      <name>extreme_area</name>
+      <pose><%= "#{r(-100, 100)} #{r(-100, 100)} #{r(-100, 100)} #{r(-3.14, 3.14)} #{r(-3.14, 3.14)} #{r(-3.14, 3.14)}" %></pose>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Chaos Area</uri>
+    </include>
+    
+    <model name="chaos_origin">
+      <pose><%= "#{r(-10, 10)} #{r(-10, 10)} #{r(-10, 10)} #{r(-3.14, 3.14)} #{r(-3.14, 3.14)} #{r(-3.14, 3.14)}" %></pose>
+      <static><%= choose('true', 'false') %></static>
+      <link name='chaos_body'>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name="chaotic_v1">
+          <transparency><%= r(0.0, 1.0) %></transparency>
+          <geometry>
+            <box>
+              <size><%= "#{nasty_float} #{nasty_float} #{nasty_float}" %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= "#{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)}" %></ambient>
+            <diffuse><%= "#{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)}" %></diffuse>
+            <specular><%= "#{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)}" %></specular>
+          </material>
+        </visual>
+        <collision name="chaotic_c1">
+          <geometry>
+            <box>
+              <size><%= "#{nasty_float} #{nasty_float} #{nasty_float}" %></size>
+            </box>
+          </geometry>
+          <surface>
+            <contact>
+              <ode>
+                <soft_cfm><%= nasty_float %></soft_cfm>
+                <soft_erp><%= nasty_float %></soft_erp>
+              </ode>
+            </contact>
+          </surface>
+        </collision>
+        <sensor name="laser_sensor" type="gpu_ray">
+          <always_on><%= choose('true', 'false') %></always_on>
+          <update_rate><%= nasty_float %></update_rate>
+          <ray>
+            <scan>
+              <horizontal>
+                <samples><%= r(0, 1000).to_i %></samples>
+                <resolution><%= r(0, 1) %></resolution>
+                <min_angle><%= r(-3.14, 3.14) %></min_angle>
+                <max_angle><%= r(-3.14, 3.14) %></max_angle>
+              </horizontal>
+            </scan>
+          </ray>
+        </sensor>
+        <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      </link>
+    </model>
+
+    <model name="extreme_connection">
+      <pose><%= "#{r(-20, 20)} #{r(-20, 20)} #{r(-20, 20)} #{r(-3.14, 3.14)} #{r(-3.14, 3.14)} #{r(-3.14, 3.14)}" %></pose>
+      <static><%= choose('true', 'false') %></static>
+      <link name='extreme_body'>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name="extreme_v1">
+          <transparency><%= r(0.0, 1.0) %></transparency>
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= "#{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)}" %></ambient>
+            <diffuse><%= "#{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)}" %></diffuse>
+            <specular><%= "#{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)} #{r(0.0, 1.0)}" %></specular>
+          </material>
+        </visual>
+        <collision name="extreme_c1">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu><%= nasty_float %></mu>
+                <mu2><%= nasty_float %></mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <sensor name="strange_sensor" type="contact">
+          <always_on><%= choose('true', 'false') %></always_on>
+          <update_rate><%= r(0.0, 1000.0) %></update_rate>
+        </sensor>
+        <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      </link>
+    </model>
+  </world>
+</sdf>

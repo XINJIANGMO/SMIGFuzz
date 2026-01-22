@@ -1,0 +1,43 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin name="joy" filename="JoyPlugin">
+      <sticky_buttons>false</sticky_buttons>
+      <dead_zone>-0.1</dead_zone> <!-- Intentionally negative to see if it causes unexpected behavior -->
+      <rate>10000</rate> <!-- Extremely high rate to stress the system -->
+      <accumulation_rate>0</accumulation_rate> <!-- Setting to zero to test division by zero issues -->
+      <random_effect>banana</random_effect> <!-- Nonsensical element to test parser resilience -->
+    </plugin>
+    <sensor name="obscure_sensor" type="depth">
+      <always_on>true</always_on>
+      <update_rate>-50</update_rate> <!-- Negative update rate to test handling -->
+      <visualize>false</visualize>
+      <topic>weird_topic</topic>
+      <depth_camera>
+        <horizontal_fov>3.14159</horizontal_fov> <!-- Unusually precise pi value -->
+        <image>
+          <width>1280</width>
+          <height>720</height>
+          <format>R8G8B8A8</format> <!-- Use of an uncommon image format -->
+        </image>
+      </depth_camera>
+    </sensor>
+    <gravity>20 -10 0</gravity> <!-- Unphysical gravity vector -->
+    <magnetic_field>1e-3 1e-3 1e-3</magnetic_field> <!-- Unusually weak magnetic field -->
+    <wind>
+      <linear_velocity>1000 1000 1000</linear_velocity> <!-- Extremely high wind speed -->
+    </wind>
+  </world>
+</sdf>

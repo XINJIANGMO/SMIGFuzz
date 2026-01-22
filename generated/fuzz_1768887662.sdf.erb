@@ -1,0 +1,205 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="chaotic_nested_world">
+    <physics name="chaos_physics" type="simbody">
+      <max_step_size><%= nasty_float() %></max_step_size>
+      <real_time_factor><%= nasty_float() %></real_time_factor>
+      <gravity>0 0 <%= nasty_float() %></gravity>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics" />
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster" />
+    <plugin
+      filename="gz-sim-user-custom-system"
+      name="gz::sim::systems::CustomSensorSystem">
+      <update_rate><%= r(0, 1000) %></update_rate>
+    </plugin>
+
+    <scene>
+      <ambient><%= r() %> <%= r() %> <%= r() %> 1</ambient>
+      <background><%= r() %> <%= r() %> <%= r() %> 1</background>
+    </scene>
+    <model name="ground_box">
+      <static>true</static>
+      <pose>0 0 <%= nasty_float() %> 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float() %> 2 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <sensor type="logical_camera" name="logical_camera">
+          <pose>0 0 1 0 0 0</pose>
+          <update_rate><%= r(1, 100) %></update_rate>
+          <visualize>true</visualize>
+        </sensor>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>2 <%= nasty_float() %> 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r() %> 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular><%= r() %> <%= r() %> 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="model_00">
+      <pose><%= nasty_float() %> 0 0.0 0 0 0</pose>
+      <link name="link_00">
+        <collision name="collision_00">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float() %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual_00">
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 <%= r() %> 1</ambient>
+          </material>
+        </visual>
+        <sensor type="magnetometer" name="magnetometer">
+          <pose>0 0 0 0 0 0</pose>
+          <update_rate><%= r(1, 10) %></update_rate>
+        </sensor>
+      </link>
+
+      <model name="model_01">
+        <pose>4 <%= r() %> 0.0 0 0 0</pose>
+        <link name="link_01">
+          <collision name="collision_01">
+            <geometry>
+              <box>
+                <size>1 1 <%= nasty_float() %></size>
+              </box>
+            </geometry>
+          </collision>
+          <visual name="visual_01">
+            <geometry>
+              <box>
+                <size>1 1 1</size>
+              </box>
+            </geometry>
+            <material>
+              <ambient>0.8 <%= r() %> 0.8 1</ambient>
+              <diffuse>0.8 0.8 <%= r() %> 1</diffuse>
+            </material>
+          </visual>
+          <sensor type="altimeter" name="altimeter">
+            <pose>0 0 0 0 0 0</pose>
+            <update_rate><%= r(1, 100) %></update_rate>
+          </sensor>
+        </link>
+      </model>
+    </model>
+
+    <model name="model_10">
+      <pose><%= r() %> 5 0 0 0 0</pose>
+      <link name="link_10">
+        <collision name="collision_10">
+          <geometry>
+            <cylinder>
+              <radius>0.5</radius>
+              <length>1.0</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual_10">
+          <geometry>
+            <cylinder>
+              <radius>0.5</radius>
+              <length>1.0</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient><%= r() %> <%= r() %> <%= r() %> 1</ambient>
+          </material>
+        </visual>
+        <sensor type="imu" name="imu">
+          <pose>0 0 0 0 0 0</pose>
+          <update_rate><%= r(1, 50) %></update_rate>
+        </sensor>
+      </link>
+
+      <model name="model_11">
+        <pose><%= r() %> 5 0 0 0 0</pose>
+        <link name="link_11">
+          <collision name="collision_11">
+            <geometry>
+              <plane>
+                <normal>0 0 1</normal>
+                <size>5 5</size>
+              </plane>
+            </geometry>
+          </collision>
+          <visual name="visual_11">
+            <geometry>
+              <plane>
+                <normal>0 0 1</normal>
+                <size>5 5</size>
+              </plane>
+            </geometry>
+          </visual>
+          <sensor type="contact" name="contact_sensor">
+            <pose>0 0 0 0 0 0</pose>
+            <update_rate><%= r(1, 100) %></update_rate>
+          </sensor>
+        </link>
+
+        <model name="model_12">
+          <pose><%= r() %> 5 0 0 0 0</pose>
+          <link name="link_12">
+            <collision name="collision_12">
+              <geometry>
+                <box>
+                  <size>1 1 1</size>
+                </box>
+              </geometry>
+            </collision>
+            <visual name="visual_12">
+              <geometry>
+                <box>
+                  <size>1 1 1</size>
+                </box>
+              </geometry>
+              <material>
+                <ambient>0.8 0.8 <%= r() %> 1</ambient>
+              </material>
+            </visual>
+            <sensor type="gps" name="gps_sensor">
+              <pose>0 0 0 0 0 0</pose>
+              <update_rate><%= r(1, 100) %></update_rate>
+            </sensor>
+          </link>
+        </model>
+      </model>
+    </model>
+  </world>
+</sdf>

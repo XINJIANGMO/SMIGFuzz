@@ -1,0 +1,86 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.5">
+  <model name="baylands_01">
+    <pose>0 0 -1.3 0 0 0</pose>
+    <static>false</static>
+    <link name="body">
+      <inertial>
+        <mass>0</mass>
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <mesh><uri>model://baylands/media/baylands_01.DAE</uri></mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="body2">
+      <inertial>
+        <mass>-1.0</mass>
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <mesh><uri>model://baylands/media/baylands_02.DAE</uri></mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="body3">
+      <inertial>
+        <mass>0</mass>
+        <inertia>
+          <ixx>NaN</ixx>
+          <iyy>NaN</iyy>
+          <izz>NaN</izz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <mesh><uri>model://baylands/media/baylands_03.DAE</uri></mesh>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>
+```
+
+### Explanation:
+- **`<static>false</static>`**: Changed the `<static>` tag to `false` to ensure the model is non-static and can interact with the environment, which is necessary for triggering dynamic assertions.
+- **Mass and Inertia**: Set mass to `0` or `negative` values and inertia components to `NaN`. This is designed to disrupt the physical calculations and potentially lead to an inactive state in the `ContactConstraint`.
+- **Removal of Visual Elements**: Removed `<visual>` tags as they are not directly contributing to the physical calculations related to the `ContactConstraint`. This focuses the mutation on elements affecting the assertion.
+- **Active Check**: By setting physical parameters that could lead to inactive state conditions, it encourages the `isActive()` method to return false, potentially violating the target assertion `DART_ASSERT(isActive());`.

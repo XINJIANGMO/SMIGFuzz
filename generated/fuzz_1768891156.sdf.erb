@@ -1,0 +1,121 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.9">
+  <world name="chaotic_world">
+    <!-- Include a simple ground plane with unusual parameters -->
+    <include>
+      <uri>model://ground_plane</uri>
+      <pose>0 0 0 0 0 0</pose>
+      <static>false</static>
+    </include>
+
+    <!-- A complex multi-linked model with strange properties -->
+    <model name="chaotic_box">
+      <pose>0 0 10 0 0 0</pose>
+      <link name="link1">
+        <inertial>
+          <mass>-10.0</mass>
+          <inertia>
+            <ixx>0.001</ixx>
+            <iyy>0.001</iyy>
+            <izz>0.001</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision1">
+          <geometry>
+            <sphere>
+              <radius>3</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual1">
+          <geometry>
+            <sphere>
+              <radius>3</radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+      <link name="link2">
+        <inertial>
+          <mass>0.001</mass>
+          <inertia>
+            <ixx>100.0</ixx>
+            <iyy>100.0</iyy>
+            <izz>100.0</izz>
+            <ixy>10</ixy>
+            <ixz>10</ixz>
+            <iyz>10</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision2">
+          <geometry>
+            <cylinder>
+              <radius>2</radius>
+              <length>10</length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual2">
+          <geometry>
+            <cylinder>
+              <radius>2</radius>
+              <length>10</length>
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+      <joint name="unusual_joint" type="ball">
+        <parent>link1</parent>
+        <child>link2</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+        </axis>
+      </joint>
+    </model>
+
+    <!-- Plugin with chaotic wrench application -->
+    <plugin name="chaotic_plugin" filename="libChaosPlugin.so">
+      <header>
+        <stamp>1633036800</stamp>
+        <frame_id>world</frame_id>
+      </header>
+      <entity>
+        <type>model</type>
+        <name>chaotic_box</name>
+      </entity>
+      <wrench>
+        <force>
+          <x>100000</x>
+          <y>-100000</y>
+          <z>100000</z>
+        </force>
+        <torque>
+          <x>1000</x>
+          <y>1000</y>
+          <z>1000</z>
+        </torque>
+      </wrench>
+    </plugin>
+
+    <!-- Rarely used noise tag -->
+    <noise>
+      <type>gaussian</type>
+      <mean>0</mean>
+      <stddev>10</stddev>
+    </noise>
+  </world>
+</sdf>

@@ -1,0 +1,98 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float; [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample; end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="chaos_physics" type="<%= choose('ode', 'bullet', 'dart', 'simbody') %>">
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <gravity> <%= r(-20, 20) %> <%= r(-20, 20) %> <%= r(-20, 20) %> </gravity>
+      <magnetic_field> <%= choose('-1.0', 'inf', 'not_a_number') %> <%= choose('4e1', '-5e5') %> <%= choose('1e3', '-2e3') %> </magnetic_field>
+    </physics>
+
+    <plugin filename="gz-sim-weird-weather-system"
+      name="gz::sim::systems::WeirdWeather">
+    </plugin>
+    <plugin filename="gz-sim-absurd-plugin-system"
+      name="gz::sim::systems::AbsurdPlugin">
+    </plugin>
+
+    <model name="floating_platform">
+      <link name="float_link">
+        <collision name="confusing_collision">
+          <sensor type="<%= choose('ray', 'force', 'illuminance') %>">
+            <update_rate><%= r(0.01, 5000) %></update_rate>
+          </sensor>
+        </collision>
+      </link>
+    </model>
+
+    <model name="model3">
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-6.28, 6.28) %> <%= r(-6.28, 6.28) %> <%= r(-6.28, 6.28) %></pose>
+      <link name="peculiar_link">
+        <visual name="odd_visual">
+          <geometry>
+            <cylinder>
+              <radius><%= r(0.01, 10) %></radius>
+              <length><%= r(0.1, 50) %></length>
+            </cylinder>
+          </geometry>
+        </visual>
+        <sensor type="<%= choose('contact', 'altimeter', 'pointer') %>">
+          <topic>/dismissive_sensor</topic>
+        </sensor>
+      </link>
+      <joint name="crazy_joint" type="<%= choose('fixed', 'screw', 'universal') %>">
+        <parent>peculiar_link</parent>
+        <child>floating_platform::float_link</child>
+        <axis>
+          <dynamics>
+            <friction><%= nasty_float %></friction>
+          </dynamics>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+          <xyz><%= r(-5, 5) %> <%= r(-5, 5) %> <%= r(-5, 5) %></xyz>
+        </axis>
+      </joint>
+      <plugin filename="gz-sim-chaotic-controller-system"
+        name="gz::sim::systems::ChaoticController">
+        <randomness_degree><%= nasty_float %></randomness_degree>
+        <distortion_level><%= r(0, 500) %></distortion_level>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

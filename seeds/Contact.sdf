@@ -1,0 +1,27 @@
+<sdf version="1.9">
+  <world name="default">
+    <model name="example_model">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <plugin name="example_plugin" filename="libexample_plugin.so">
+      <header>example_header</header>
+      <contact>example_contact</contact>
+    </plugin>
+  </world>
+</sdf>

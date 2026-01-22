@@ -1,0 +1,141 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="extreme" type="ode">
+      <real_time_factor>-1</real_time_factor>
+      <max_step_size>0.001</max_step_size>
+      <gravity>0 0 100</gravity>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+      <update_rate>0.5</update_rate>
+    </plugin>
+
+    <model name="unstable_ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>1 0 0</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>1 0 0</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1.0 0.0 0.0 1</ambient>
+            <diffuse>0.5 0.5 0.5 1</diffuse>
+            <specular>0.5 0.5 0.5 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="erratic_joint_controller">
+      <pose>10 10 0.005 0 0 0</pose>
+      <link name="chaos_link">
+        <pose>0.0 0.0 0.0 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx>-1.0</ixx>
+            <ixy>0.1</ixy>
+            <ixz>0.1</ixz>
+            <iyy>-1.0</iyy>
+            <iyz>0.1</iyz>
+            <izz>-1.0</izz>
+          </inertia>
+          <mass>-50.0</mass>
+        </inertial>
+        <visual name="chaos_visual">
+          <pose>0.0 0.0 0.0 0 0 0</pose>
+          <geometry>
+            <sphere>
+              <radius>0.25</radius>
+            </sphere>
+          </geometry>
+        </visual>
+        <collision name="chaos_collision">
+          <pose>0.0 0.0 0.0 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius>0.25</radius>
+              <length>2.0</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+      <link name="wild_rotor">
+        <pose>0.0 0.0 1.0 0.0 0 0</pose>
+        <inertial>
+          <pose>0.0 0.0 0.0 0 0 0</pose>
+          <inertia>
+            <ixx>0.032</ixx>
+            <ixy>0.01</ixy>
+            <ixz>0.01</ixz>
+            <iyy>0.032</iyy>
+            <iyz>0.01</iyz>
+            <izz>0.00012</izz>
+          </inertia>
+          <mass>100.0</mass>
+        </inertial>
+        <visual name="wild_visual">
+          <geometry>
+            <capsule>
+              <radius>0.1</radius>
+              <length>1.0</length>
+            </capsule>
+          </geometry>
+        </visual>
+        <collision name="wild_collision">
+          <geometry>
+            <capsule>
+              <radius>0.1</radius>
+              <length>1.0</length>
+            </capsule>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name="j_chaos" type="revolute">
+        <pose>0 0 -1.0 0 0 0</pose>
+        <parent>chaos_link</parent>
+        <child>wild_rotor</child>
+        <axis>
+          <xyz>1 1 1</xyz>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-joint-position-controller-system"
+        name="gz::sim::systems::JointPositionController">
+        <joint_name>j_chaos</joint_name>
+        <use_velocity_commands>false</use_velocity_commands>
+        <cmd_max>-1000</cmd_max>
+        <initial_position>180</initial_position>
+      </plugin>
+    </model>
+  </world>
+</sdf>

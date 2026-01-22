@@ -1,0 +1,158 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<% 
+# Define helper functions to introduce randomness
+def choose(*options)
+  options.sample
+end
+
+def nasty_float
+  rand(-1e3..1e3).to_s
+end
+
+def r
+  rand().to_s
+end
+
+# Start generating the poisoned SDF based on the input seed
+%>
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+
+    <physics name="extreme_physics" type="<%= choose('ode', 'bullet', 'simbody') %>">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= r %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-<%= choose('noise', 'gravity', 'random') %>-system"
+      name="gz::sim::systems::<%= choose('Noise', 'Gravity', 'Random') %>">
+    </plugin>
+
+    <light type="spot" name="crazy_light">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <diffuse><%= r %> <%= r %> <%= r %> <%= r %></diffuse>
+      <specular><%= r %> <%= r %> <%= r %> <%= r %></specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= r %></constant>
+        <linear><%= r %></linear>
+        <quadratic><%= r %></quadratic>
+      </attenuation>
+      <direction><%= r %> <%= r %> <%= r %></direction>
+    </light>
+
+    <model name="floating_sphere">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu><%= nasty_float %></mu>
+                <mu2><%= nasty_float %></mu2>
+              </ode>
+              <bullet>
+                <friction><%= r %></friction>
+                <friction2><%= r %></friction2>
+                <rolling_friction><%= r %></rolling_friction>
+              </bullet>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= r %> <%= r %> <%= r %> <%= r %></ambient>
+            <diffuse><%= r %> <%= r %> <%= r %> <%= r %></diffuse>
+            <specular><%= r %> <%= r %> <%= r %> <%= r %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="random_vehicle">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+
+      <link name='chassis'>
+        <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r %> <%= r %> <%= r %> <%= r %></ambient>
+            <diffuse><%= r %> <%= r %> <%= r %> <%= r %></diffuse>
+            <specular><%= r %> <%= r %> <%= r %> <%= r %></specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='crazy_joint_1' type='prismatic'>
+        <parent>chassis</parent>
+        <child>floating_sphere::link</child>
+        <axis>
+          <xyz><%= r %> <%= r %> <%= r %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+          <dynamics>
+            <damping><%= nasty_float %></damping>
+            <friction><%= r %></friction>
+          </dynamics>
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-<%= choose('chaos-control', 'random-movement', 'weird-behavior') %>-system"
+        name="gz::sim::systems::<%= choose('ChaosControl', 'RandomMovement', 'WeirdBehavior') %>">
+        <parameter_1><%= nasty_float %></parameter_1>
+        <parameter_2><%= r %></parameter_2>
+        <topic><%= choose('/crazy_topic', '/random_channel', '/weird_stream') %></topic>
+      </plugin>
+
+    </model>
+
+  </world>
+</sdf>

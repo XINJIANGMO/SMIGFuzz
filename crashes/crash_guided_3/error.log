@@ -1,0 +1,15 @@
+Reason: Exit Code 0 (Assertion Failure)
+
+Targeted Assertion:
+File: ./dart/dart/constraint/contact_constraint.cpp
+Line: 723
+Code: DART_ASSERT(isActive());
+
+Logs:
+
+[1;33mWarning [Utils.cc:132][0m [/sdf/model[@name="triggerAssertion"]/joint[@name="joint1"]/physics/simbody/must_be_active:/home/momo/w_s/func_packages_sim9/erb_fuzz/generated/fuzz_guided_1768982191.sdf:L53]: XML Element[must_be_active], child of element[simbody], not defined in SDF. Copying[must_be_active] as children of [simbody].
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+[1;33mWarning [Cylinder.cc:85][0m Value of <radius> is negative. Using default value of 0.5.
+[1;33mWarning [Cylinder.cc:109][0m Value of <length> is negative. Using default value of 1.
+(2026-01-21 15:56:31.982) [error] [Server.cc:86] Error Code 19: Msg: A link named link2 has invalid inertia.
+(2026-01-21 15:56:31.982) [error] [Server.cc:86] Error Code 9: Msg: The norm of the xyz vector cannot be zero

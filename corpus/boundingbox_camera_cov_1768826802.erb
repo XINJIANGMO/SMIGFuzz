@@ -1,0 +1,135 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="boundingbox_sensor">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.8 0.8 0.8 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="unstable_box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="unstable_link">
+        <inertial>
+          <inertia>
+            <ixx>0</ixx> <!-- Singular inertia that may cause division by zero -->
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+          <mass>-1.0</mass> <!-- Negative mass, physically invalid -->
+        </inertial>
+        <collision name="unstable_collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size> <!-- Zero size box, invalid geometry -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="unstable_visual">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="extreme_values_box">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="extreme_link">
+        <inertial>
+          <mass>1e308</mass> <!-- Very large mass, potential overflow -->
+          <inertia>
+            <ixx>1e308</ixx> <!-- Potential overflow in calculations -->
+            <iyy>1e308</iyy>
+            <izz>1e308</izz>
+          </inertia>
+        </inertial>
+        <collision name="extreme_collision">
+          <geometry>
+            <box>
+              <size>1e-308 1e-308 1e-308</size> <!-- Extremely small size, potential underflow -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="extreme_visual">
+          <geometry>
+            <box>
+              <size>1e308 1e308 1e308</size> <!-- Extremely large size -->
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="infinite_values_sphere">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="infinite_link">
+        <inertial>
+          <mass>NaN</mass> <!-- Not-a-Number mass -->
+          <inertia>
+            <ixx>Inf</ixx> <!-- Infinite inertia -->
+            <iyy>Inf</iyy>
+            <izz>Inf</izz>
+          </inertia>
+        </inertial>
+        <collision name="infinite_collision">
+          <geometry>
+            <sphere>
+              <radius>Inf</radius> <!-- Infinite radius -->
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="infinite_visual">
+          <geometry>
+            <sphere>
+              <radius>NaN</radius> <!-- Not-a-Number radius -->
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

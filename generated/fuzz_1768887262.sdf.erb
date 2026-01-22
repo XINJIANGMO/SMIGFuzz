@@ -1,0 +1,168 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.9">
+    <world name="chaotic_world">
+        <physics name="chaos_physics" type="ode">
+            <max_step_size>0.0001</max_step_size>
+            <real_time_factor>0.5</real_time_factor>
+            <gravity>0 0 9.8</gravity> <!-- Inverted gravity for chaos -->
+        </physics>
+
+        <plugin
+            filename="gz-sim-physics-system.so"
+            name="gz::sim::systems::Physics">
+            <max_contacts>-1</max_contacts> <!-- Negative contacts for instability -->
+        </plugin>
+
+        <plugin
+            filename="gz-sim-magical-sensor-system.so"
+            name="gz::sim::systems::MagicalSensor">
+            <unicorn_mode>true</unicorn_mode>
+        </plugin>
+
+        <light type="spot" name="mystical_light">
+            <cast_shadows>false</cast_shadows>
+            <pose>0 0 5 0 0 1.5708</pose>
+            <diffuse>1 0 1 1</diffuse>
+            <specular>1 1 1 1</specular>
+            <attenuation>
+                <range>0.1</range> <!-- Extremely limited light range -->
+                <constant>1.0</constant>
+                <linear>0.0</linear>
+                <quadratic>0.0</quadratic>
+            </attenuation>
+            <direction>0 0 -1</direction>
+        </light>
+
+        <model name="shifting_ground">
+            <static>false</static>
+            <link name="link">
+                <inertial>
+                    <mass>-0.5</mass> <!-- Negative mass for chaos -->
+                    <inertia>
+                        <ixx>-0.1</ixx>
+                        <iyy>-0.1</iyy>
+                        <izz>-0.1</izz>
+                    </inertia>
+                </inertial>
+                <visual name="visual">
+                    <geometry>
+                        <plane>
+                            <normal>0 1 0</normal>
+                            <size>10 10</size>
+                        </plane>
+                    </geometry>
+                    <material>
+                        <ambient>1 0 0 1</ambient>
+                        <diffuse>1 0.5 0 1</diffuse>
+                        <specular>0.5 0.5 0.5 1</specular>
+                    </material>
+                </visual>
+            </link>
+        </model>
+
+        <model name="mysterious_structure">
+            <link name="rotating_part">
+                <pose relative_to="world">5 5 0 0 0 0</pose>
+                <inertial>
+                    <mass>2.0</mass>
+                    <inertia>
+                        <ixx>0.02</ixx>
+                        <iyy>0.02</iyy>
+                        <izz>0.02</izz>
+                    </inertia>
+                </inertial>
+                <visual name="visual">
+                    <geometry>
+                        <cylinder>
+                            <radius>0.5</radius>
+                            <length>3.0</length>
+                        </cylinder>
+                    </geometry>
+                    <material>
+                        <ambient>0.1 0.1 0.1 1</ambient>
+                        <diffuse>0.3 0.3 0.3 1</diffuse>
+                        <specular>0.01 0.01 0.01 1</specular>
+                    </material>
+                </visual>
+                <sensor name="empathy_sensor" type="empathy">
+                    <pose>0 0 0 0 0 0</pose>
+                    <topic>empathy/data</topic>
+                    <update_rate>0.1</update_rate>
+                    <visualize>false</visualize>
+                </sensor>
+            </link>
+        </model>
+
+        <model name='wandering_robot'>
+            <pose relative_to='world'>0 0 0 0 0 0</pose>
+
+            <link name='body'>
+                <pose relative_to='__model__'>0 0 0 0 0 0</pose>
+                <inertial>
+                    <mass>1.0</mass>
+                    <inertia>
+                        <ixx>0.1</ixx>
+                        <iyy>0.1</iyy>
+                        <izz>0.1</izz>
+                    </inertia>
+                </inertial>
+                <visual name='visual'>
+                    <geometry>
+                        <sphere>
+                            <radius>0.5</radius>
+                        </sphere>
+                    </geometry>
+                    <material>
+                        <ambient>0 1 0 1</ambient>
+                        <diffuse>0 0.5 0 1</diffuse>
+                        <specular>0.1 0.1 0.1 1</specular>
+                    </material>
+                </visual>
+                <collision name='collision'>
+                    <geometry>
+                        <sphere>
+                            <radius>0.5</radius>
+                        </sphere>
+                    </geometry>
+                </collision>
+            </link>
+
+            <joint name='self_joint' type='revolute'>
+                <pose relative_to='body'>0 0 0 0 0 0</pose>
+                <parent>body</parent>
+                <child>body</child>
+                <axis>
+                    <xyz>0 0 1</xyz>
+                    <limit>
+                        <lower>-3.14</lower>
+                        <upper>3.14</upper>
+                    </limit>
+                </axis>
+            </joint>
+
+            <plugin
+                filename="gz-sim-motor-system.so"
+                name="gz::sim::systems::MotorController">
+                <joint>self_joint</joint>
+                <pid>
+                    <p>0.1</p>
+                    <i>0.01</i>
+                    <d>0.001</d>
+                </pid>
+                <command>spin_forever</command>
+            </plugin>
+        </model>
+    </world>
+</sdf>

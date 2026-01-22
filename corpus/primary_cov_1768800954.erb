@@ -1,0 +1,236 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+    <plugin
+      filename="gz-sim-sensor-broadcaster-system"
+      name="gz::sim::systems::SensorBroadcaster">
+    </plugin>
+
+    <scene>
+      <ambient>0.5 0.2 0.7 1.0</ambient>
+      <background>0.1 0.2 0.3 1.0</background>
+      <grid>true</grid>
+      <origin_visual>true</origin_visual>
+    </scene>
+
+    <light type="spot" name="moonlight">
+      <cast_shadows>false</cast_shadows>
+      <pose>5 5 15 0 0 0</pose>
+      <diffuse>0.2 0.2 0.5 1</diffuse>
+      <specular>0.1 0.1 0.3 1</specular>
+      <attenuation>
+        <range>2000</range>
+        <constant>0.1</constant>
+        <linear>0.2</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+      <direction>0.1 -0.1 -1.0</direction>
+    </light>
+
+    <model name="floating_island">
+      <static>false</static>
+      <pose>0 0 5 0 0.1 0.2</pose>
+      <link name="floating_link">
+        <inertial>
+          <inertia>
+            <ixx>0.5</ixx>
+            <ixy>0.1</ixy>
+            <ixz>0.1</ixz>
+            <iyy>0.5</iyy>
+            <iyz>0.1</iyz>
+            <izz>0.5</izz>
+          </inertia>
+          <mass>-10.0</mass>
+        </inertial>
+        <collision name="floating_collision">
+          <geometry>
+            <sphere>
+              <radius>5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="floating_visual">
+          <geometry>
+            <sphere>
+              <radius>5</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 0.5 1</ambient>
+            <diffuse>0.5 0.5 0.5 1</diffuse>
+            <specular>0.5 0.5 0.5 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="chaotic_box">
+      <pose>2 -2 1 -0.1 0.1 0</pose>
+      <link name="chaotic_box_link">
+        <inertial>
+          <inertia>
+            <ixx>10</ixx>
+            <ixy>1</ixy>
+            <ixz>1</ixz>
+            <iyy>10</iyy>
+            <iyz>1</iyz>
+            <izz>10</izz>
+          </inertia>
+          <mass>0.01</mass>
+        </inertial>
+        <collision name="chaotic_box_collision">
+          <geometry>
+            <box>
+              <size>2 0.1 2</size>
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="chaotic_box_visual">
+          <geometry>
+            <box>
+              <size>2 0.1 2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.3 0 0.7 1</ambient>
+            <diffuse>0.3 0 0.7 1</diffuse>
+            <specular>0.3 0 0.7 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="warp_cylinder">
+      <pose>-1.5 1.5 0.5 0 0 1.57</pose>
+      <link name="warp_cylinder_link">
+        <inertial>
+          <inertia>
+            <ixx>0.2</ixx>
+            <ixy>0.05</ixy>
+            <ixz>0.05</ixz>
+            <iyy>0.2</iyy>
+            <iyz>0.05</iyz>
+            <izz>0.2</izz>
+          </inertia>
+          <mass>-5.0</mass>
+        </inertial>
+        <collision name="warp_cylinder_collision">
+          <geometry>
+            <cylinder>
+              <radius>0.1</radius>
+              <length>10.0</length>
+            </cylinder>
+          </geometry>
+        </collision>
+
+        <visual name="warp_cylinder_visual">
+          <geometry>
+            <cylinder>
+              <radius>0.1</radius>
+              <length>10.0</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.1 0.4 0.9 1</ambient>
+            <diffuse>0.1 0.4 0.9 1</diffuse>
+            <specular>0.1 0.4 0.9 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="mystery_sphere">
+      <pose>1.5 0 -0.5 0 1.57 0</pose>
+      <link name="mystery_sphere_link">
+        <inertial>
+          <inertia>
+            <ixx>0.3</ixx>
+            <ixy>0.03</ixy>
+            <ixz>0.03</ixz>
+            <iyy>0.3</iyy>
+            <iyz>0.03</iyz>
+            <izz>0.3</izz>
+          </inertia>
+          <mass>-3.0</mass>
+        </inertial>
+        <collision name="mystery_sphere_collision">
+          <geometry>
+            <sphere>
+              <radius>2.5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+
+        <visual name="mystery_sphere_visual">
+          <geometry>
+            <sphere>
+              <radius>2.5</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.6 0.1 0.2 1</ambient>
+            <diffuse>0.6 0.1 0.2 1</diffuse>
+            <specular>0.6 0.1 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <plugin name="gz::sim" filename="absurd_plugin">
+      <track_visuals>true</track_visuals>
+
+      <performer name="perf_island">
+        <ref>floating_island</ref>
+        <geometry>
+          <cylinder>
+            <radius>0.5</radius>
+            <length>0.5</length>
+          </cylinder>
+        </geometry>
+      </performer>
+
+      <performer name="perf_chaotic">
+        <ref>chaotic_box</ref>
+        <geometry>
+          <sphere>
+            <radius>0.5</radius>
+          </sphere>
+        </geometry>
+      </performer>
+
+      <performer name="perf_warp">
+        <ref>warp_cylinder</ref>
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </performer>
+
+      <performer name="perf_mystery">
+        <ref>mystery_sphere</ref>
+        <geometry>
+          <cylinder>
+            <radius>1.0</radius>
+            <length>0.1</length>
+          </cylinder>
+        </geometry>
+      </performer>
+
+    </plugin>
+
+  </world>
+</sdf>

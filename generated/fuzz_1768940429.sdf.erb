@@ -1,0 +1,58 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<% def choose(*options) = options.sample %>
+<% def nasty_float() = rand(-1000.0..1000.0).round(4).to_s %>
+<% def r() = rand(1..1000).to_s %>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <plugin filename="CustomComponentPlugin"
+            name="examples::CustomComponentPlugin">
+      <param name="random_seed" value="<%= r() %>" />
+      <param name="chaos_factor" value="<%= nasty_float() %>" />
+      <param name="enable_magic" value="<%= choose('true', 'false') %>" />
+    </plugin>
+    <model name="bizarre_model">
+      <link name="strange_link">
+        <inertial>
+          <mass><%= nasty_float() %></mass>
+          <inertia>
+            <ixx><%= nasty_float() %></ixx>
+            <iyy><%= nasty_float() %></iyy>
+            <izz><%= nasty_float() %></izz>
+          </inertia>
+        </inertial>
+        <sensor name="fusion_sensor" type="<%= choose('camera', 'ray', 'gpu_lidar') %>">
+          <always_on><%= choose('true', 'false') %></always_on>
+          <update_rate><%= nasty_float() %></update_rate>
+          <plugin name="unexpected_plugin" filename="libunexpected.so">
+            <random_param><%= r() %></random_param>
+          </plugin>
+        </sensor>
+      </link>
+    </model>
+    <light name="phantom_light" type="spot">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <diffuse>
+        <r><%= nasty_float() %></r>
+        <g><%= nasty_float() %></g>
+        <b><%= nasty_float() %></b>
+        <a><%= nasty_float() %></a>
+      </diffuse>
+      <attenuation>
+        <range><%= nasty_float() %></range>
+      </attenuation>
+    </light>
+  </world>
+</sdf>

@@ -1,0 +1,81 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="example_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="example_model">
+      <static>true</static> <!-- Logical contradiction with joint dynamics expectation -->
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient> <!-- Impossible ambient value -->
+            <diffuse>Inf Inf Inf 1</diffuse> <!-- Infinite diffuse value -->
+            <specular>-0.1 -0.1 -0.1 1</specular> <!-- Negative specular value -->
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>-1 -1 -1</size> <!-- Negative size, impossible geometry -->
+            </box>
+          </geometry>
+        </collision>
+        <inertial>
+          <mass>-1.0</mass> <!-- Negative mass, physically implausible -->
+          <inertia>
+            <ixx>NaN</ixx> <!-- Non-numeric inertia -->
+            <iyy>1e-320</iyy> <!-- Edge case small inertia -->
+            <izz>Inf</izz> <!-- Infinite inertia -->
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyz>0.0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="impossible_joint" type="revolute">
+        <parent>world</parent>
+        <child>link</child>
+        <axis>
+          <xyz>0 0 0</xyz> <!-- Zero-length axis, meaningless for rotation -->
+          <limit>
+            <lower>1</lower>
+            <upper>-1</upper> <!-- Logical contradiction in limits -->
+          </limit>
+          <dynamics>
+            <damping>-1.0</damping> <!-- Negative damping, nonsensical -->
+            <friction>-0.5</friction> <!-- Negative friction, physically invalid -->
+          </dynamics>
+        </axis>
+      </joint>
+      <plugin name="data_plugin" filename="data_plugin.so">
+        <header>example_header</header>
+        <data>NaN</data> <!-- Non-numeric data -->
+      </plugin>
+    </model>
+    <physics type="ode">
+      <max_step_size>Inf</max_step_size> <!-- Infinite time step, breaks simulation logic -->
+      <real_time_factor>NaN</real_time_factor> <!-- Non-numeric time factor -->
+      <real_time_update_rate>-1000</real_time_update_rate> <!-- Negative update rate, impossible scenario -->
+    </physics>
+  </world>
+</sdf>

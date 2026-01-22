@@ -1,0 +1,186 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="non_rendering_sensors">
+    <physics name="fast" type="ignored">
+      <real_time_factor>-1</real_time_factor> <!-- Negative real-time factor -->
+    </physics>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="model">
+      <link name="link">
+        <pose> 0 0 3  0 0 0</pose>
+        <sensor name="altimeter_sensor" type="altimeter">
+          <altimeter>
+            <vertical_position>
+              <noise type="gaussian">
+                <mean>NaN</mean> <!-- Non-numeric mean -->
+                <stddev>Inf</stddev> <!-- Infinite standard deviation -->
+              </noise>
+            </vertical_position>
+            <vertical_velocity>
+              <noise type="gaussian">
+                <mean>2.3</mean>
+                <stddev>-4.5</stddev> <!-- Negative standard deviation -->
+              </noise>
+            </vertical_velocity>
+          </altimeter>
+        </sensor>
+
+       <sensor name="contact_sensor" type="contact">
+          <pose relative_to="__model__">4 5 6 0 0 0</pose>
+          <enable_metrics>false</enable_metrics> <!-- Contradictory enabling -->
+        </sensor>
+
+        <sensor name="force_torque_sensor" type="force_torque">
+          <pose>10 11 12 0 0 0</pose>
+          <force_torque>
+            <frame>invalid_frame</frame> <!-- Non-existent frame -->
+            <measure_direction>invalid_direction</measure_direction> <!-- Invalid direction -->
+            <force>
+              <x>
+                <noise type="gaussian_quantized">
+                  <mean>1e308</mean> <!-- Extreme large mean -->
+                  <stddev>1e-320</stddev> <!-- Extremely small stddev -->
+                </noise>
+              </x>
+             </force>
+            <torque>
+              <y>
+                <noise type="gaussian">
+                  <mean>-1e308</mean> <!-- Negative extreme large mean -->
+                  <stddev>0</stddev> <!-- Zero standard deviation -->
+                </noise>
+              </y>
+             </torque>
+          </force_torque>
+        </sensor>
+
+        <sensor name="imu_sensor" type="imu">
+          <pose>4 5 6 0 0 0</pose>
+          <imu>
+            <linear_acceleration>
+              <x>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>-0.1</stddev> <!-- Negative standard deviation -->
+                  <dynamic_bias_stddev>NaN</dynamic_bias_stddev> <!-- Non-numeric bias stddev -->
+                  <dynamic_bias_correlation_time>Inf</dynamic_bias_correlation_time> <!-- Infinite correlation time -->
+                </noise>
+              </x>
+              <y>
+                <noise type="gaussian">
+                  <mean>Inf</mean> <!-- Infinite mean -->
+                  <stddev>1.1</stddev>
+                  <dynamic_bias_stddev>1.2</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>-2</dynamic_bias_correlation_time> <!-- Negative correlation time -->
+                </noise>
+              </y>
+              <z>
+                <noise type="gaussian">
+                  <mean>2</mean>
+                  <stddev>NaN</stddev> <!-- Non-numeric stddev -->
+                  <dynamic_bias_stddev>2.2</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>3</dynamic_bias_correlation_time>
+                </noise>
+              </z>
+            </linear_acceleration>
+            <angular_velocity>
+              <x>
+                <noise type="gaussian">
+                  <mean>3</mean>
+                  <stddev>3.1</stddev>
+                  <dynamic_bias_stddev>4.2</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>4</dynamic_bias_correlation_time>
+                </noise>
+              </x>
+              <y>
+                <noise type="gaussian">
+                  <mean>4</mean>
+                  <stddev>4.1</stddev>
+                  <dynamic_bias_stddev>5.2</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>5</dynamic_bias_correlation_time>
+                </noise>
+              </y>
+              <z>
+                <noise type="gaussian">
+                  <mean>5</mean>
+                  <stddev>5.1</stddev>
+                  <dynamic_bias_stddev>6.2</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>6</dynamic_bias_correlation_time>
+                </noise>
+              </z>
+            </angular_velocity>
+            <orientation_reference_frame>
+              <localization>XYZ</localization> <!-- Invalid localization -->
+              <custom_rpy parent_frame="linka">0 1 0</custom_rpy>
+              <grav_dir_x parent_frame="linkb">0 0 1</grav_dir_x>
+            </orientation_reference_frame>
+            <enable_orientation>false</enable_orientation>
+          </imu>
+        </sensor>
+
+        <sensor name="logical_camera_sensor" type="logical_camera">
+          <pose>7 8 9 0 0 0</pose>
+          <logical_camera>
+            <near>Inf</near> <!-- Infinite near clipping -->
+            <far>-Inf</far> <!-- Negative infinite far clipping -->
+            <aspect_ratio>0</aspect_ratio> <!-- Zero aspect ratio -->
+            <horizontal_fov>360</horizontal_fov> <!-- Unusually large FOV -->
+          </logical_camera>
+        </sensor>
+
+        <sensor name="magnetometer_sensor" type="magnetometer">
+          <pose>10 11 12 0 0 0</pose>
+          <magnetometer>
+            <x>
+              <noise type="gaussian">
+                <mean>-0.1</mean> <!-- Negative mean -->
+                <stddev>-0.2</stddev> <!-- Negative standard deviation -->
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>NaN</mean> <!-- Non-numeric mean -->
+                <stddev>Inf</stddev> <!-- Infinite standard deviation -->
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>3.4</mean>
+                <stddev>5.6</stddev>
+              </noise>
+            </z>
+          </magnetometer>
+        </sensor>
+
+        <sensor name="air_pressure_sensor" type="air_pressure">
+          <pose>10 20 30 0 0 0</pose>
+          <air_pressure>
+            <reference_altitude>-123.4</reference_altitude> <!-- Negative altitude -->
+            <pressure>
+              <noise type="gaussian">
+                <mean>NaN</mean> <!-- Non-numeric mean -->
+                <stddev>-5.6</stddev> <!-- Negative standard deviation -->
+              </noise>
+            </pressure>
+          </air_pressure>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

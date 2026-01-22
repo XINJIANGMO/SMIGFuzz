@@ -1,0 +1,72 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.9">
+  <model name="example_model">
+    <static>false</static>
+    <link name="example_link">
+      <pose>0 0 0 0 0 0</pose>
+      <inertial>
+        <!-- Negative mass to violate physical constraints -->
+        <mass>-1.0</mass>
+        <inertia>
+          <!-- Impossible inertia tensor with negative values -->
+          <ixx>-0.01</ixx>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyy>-0.01</iyy>
+          <iyz>0.0</iyz>
+          <izz>-0.01</izz>
+        </inertia>
+      </inertial>
+      <visual name="example_visual">
+        <geometry>
+          <box>
+            <!-- Zero size to create a logical contradiction in volume -->
+            <size>0 0 0</size>
+          </box>
+        </geometry>
+        <material>
+          <script>
+            <uri>file://media/materials/scripts/gazebo.material</uri>
+            <name>Gazebo/Red</name>
+          </script>
+        </material>
+      </visual>
+      <collision name="example_collision">
+        <geometry>
+          <box>
+            <!-- Infinite size to test boundary edge case -->
+            <size>Inf Inf Inf</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <plugin name="example_plugin" filename="libExamplePlugin.so">
+      <header>
+        <seq>1</seq>
+        <stamp>
+          <!-- Use NaN to test boundary edge case -->
+          <sec>NaN</sec>
+          <nsec>NaN</nsec>
+        </stamp>
+        <frame_id>world</frame_id>
+      </header>
+      <!-- Impossible physical force -->
+      <force>NaN NaN NaN</force>
+      <!-- Torque with extreme values -->
+      <torque>1e308 -1e308 1e308</torque>
+      <!-- Force offset with negative and extreme values -->
+      <force_offset>-1e308 -1e308 -1e308</force_offset>
+    </plugin>
+  </model>
+</sdf>

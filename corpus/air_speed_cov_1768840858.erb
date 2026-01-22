@@ -1,0 +1,77 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="air_speed_sensor">
+    <physics name="fast" type="ignored">
+      <real_time_factor>0</real_time_factor>
+      <max_step_size>1e308</max_step_size>
+    </physics>
+
+    <gz:policies>
+      <include_server_config_plugins>false</include_server_config_plugins>
+    </gz:policies>
+    <plugin
+      filename="gz-sim-air-speed-system"
+      name="gz::sim::systems::AirSpeed">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="air_speed_model">
+      <static>true</static>
+      <pose>4 0 3.0 0 0.0 3.14</pose>
+      <link name="link">
+        <pose>0.05 0.05 0.05 0 0 0</pose>
+        <inertial>
+          <mass>0</mass>
+          <inertia>
+            <ixx>0</ixx> <!-- Potential division by zero -->
+            <iyy>0</iyy>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size> <!-- Degenerate geometry -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="air_speed_sensor" type="air_speed">
+          <always_on>1</always_on>
+          <update_rate>1e9</update_rate> <!-- Extreme update rate -->
+          <visualize>true</visualize>
+          <air_speed>
+            <pressure>
+              <noise type="gaussian">
+                <mean>NaN</mean> <!-- Non-numeric mean -->
+                <stddev>Inf</stddev> <!-- Infinite stddev -->
+              </noise>
+            </pressure>
+          </air_speed>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

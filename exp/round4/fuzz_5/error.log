@@ -1,0 +1,43 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (0,0): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:149][0m [Inertia::setMoment] Passing in an invalid moment of inertia matrix. Results might not by physically accurate or meaningful.
+[1;33mWarning [BodyNode.cpp:501][0m [BodyNode] A negative or zero mass [0] is set to BodyNode [link], which can cause invalid physical behavior or segfault. Consider setting positive value instead.
+gz sim -r -s --iterations 2000 generated/fuzz_1768473153.sdf: ./dart/dynamics/detail/GenericJoint.hpp:1722: void dart::dynamics::GenericJoint<ConfigSpaceT>::addVelocityChangeTo(Eigen::Vector6d&) [with ConfigSpaceT = dart::math::SE3Space; Eigen::Vector6d = Eigen::Matrix<double, 6, 1>]: Assertion `!math::isNan(velocityChange)' failed.
+Stack trace (most recent call last):
+#31   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x742bd7257b39, in rb_vm_exec
+#30   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x742bd72545db, in 
+#29   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x742bd72500fe, in 
+#28   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x742bd724d8ef, in 
+#27   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x742bd6af7b13, in 
+#26   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x742bd72163bb, in rb_nogvl
+#25   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x742bd6af743b, in 
+#24   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x742bd6aab0bd, in ffi_call
+#23   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x742bd6aa83ee, in 
+#22   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x742bd6aabb15, in 
+#21   Object "/home/momo/w_s/install/lib/libgz-sim9-gz.so.9.5.0", at 0x742bd524ba03, in runServer
+#20   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x742bcf82d337, in gz::sim::v9::Server::Run(bool, unsigned long, bool)
+#19   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x742bcf89a728, in 
+#18   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x742bcf8d4d3b, in gz::sim::v9::SimulationRunner::Run(unsigned long)
+#17   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x742bcf8d5d3d, in gz::sim::v9::SimulationRunner::Step(gz::sim::v9::UpdateInfo const&)
+#16   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x742bcf8d21fe, in gz::sim::v9::SimulationRunner::UpdateSystems()
+#15   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x742bb994d907, in 
+#14   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x742bb996cab1, in 
+#13   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x742bb9a3377c, in 
+#12   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x742baba6084d, in 
+#11   Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb05a966c, in dart::simulation::World::step(bool)
+#10   Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb05895b0, in dart::constraint::ConstraintSolver::solveConstrainedGroups()
+#9    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb0585902, in dart::constraint::BoxedLcpConstraintSolver::solveConstrainedGroup(dart::constraint::ConstrainedGroup&)
+#8    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb0593162, in dart::constraint::ContactConstraint::applyUnitImpulse(unsigned long)
+#7    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb05146df, in dart::dynamics::Skeleton::updateVelocityChange()
+#6    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb0400793, in dart::dynamics::BodyNode::updateVelocityChangeFD()
+#5    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x742bb044feec, in 
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x742bd6c3b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x742bd6c2881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x742bd6c288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x742bd6c4527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x742bd6c9eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 1974965 1000)
+Aborted (core dumped)

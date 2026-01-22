@@ -1,0 +1,109 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+Below is a modified version of the ERB seed file that attempts to trigger the assertion `assert(mSoftCollShape == nullptr);` by creating conditions that might force the initialization of a soft collision shape. To achieve this, I've crafted scenarios with more extreme and unusual configurations without breaking the XML structure:
+
+```erb
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+
+  def extreme_float
+    [0.0, -1.0, Float::INFINITY, -Float::INFINITY, 1.0e308, 1.0e-308, Float::NAN].sample
+  end
+
+  def create_nested_models(level, max_depth)
+    return "" if level > max_depth
+    <<-EOF
+      <model name="nested_model_#{level}">
+        <static>#{choose('true', 'false')}</static>
+        <link name="link_#{level}">
+          <inertial>
+            <mass>#{choose(-1.0e-5, 0.0, Float::INFINITY)}</mass>
+            <inertia>
+              <ixx>#{extreme_float}</ixx>
+              <iyy>#{extreme_float}</iyy>
+              <izz>#{extreme_float}</izz>
+            </inertia>
+          </inertial>
+          <collision name="collision_#{level}">
+            <geometry>
+              <sphere>
+                <radius>#{choose(0.0, -1.0, 1.0e-320)}</radius>
+              </sphere>
+            </geometry>
+            <surface>
+              <bounce>
+                <restitution_coefficient>#{choose(-0.5, 1.5, Float::INFINITY)}</restitution_coefficient>
+                <threshold>#{choose(0.0, -1.0, 1.0e9)}</threshold>
+              </bounce>
+            </surface>
+          </collision>
+          <visual name="visual_#{level}">
+            <geometry>
+              <sphere>
+                <radius>#{choose(0.0, -1.0, 1.0e308)}</radius>
+              </sphere>
+            </geometry>
+          </visual>
+        </link>
+        #{create_nested_models(level + 1, max_depth)}
+      </model>
+    EOF
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="unstable_world">
+    <plugin filename="gazebo_unstable_system" name="gz::sim::systems::Unstabler"></plugin>
+    
+    <model name="bizarre_structure">
+      <pose>#{extreme_float} #{extreme_float} #{extreme_float} 0 0 0</pose>
+      <static>false</static>
+      <link name="main">
+        <inertial>
+          <mass>#{choose(-1.0, 0.0, Float::INFINITY)}</mass>
+        </inertial>
+        <collision name="soft_collision">
+          <geometry>
+            <soft_shape>
+              <vertices>
+                <vertex>#{extreme_float} #{extreme_float} #{extreme_float}</vertex>
+                <vertex>#{extreme_float} #{extreme_float} #{extreme_float}</vertex>
+                <vertex>#{extreme_float} #{extreme_float} #{extreme_float}</vertex>
+              </vertices>
+            </soft_shape>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <%= create_nested_models(1, 5) %>
+  </world>
+</sdf>
+```
+
+### Key Modifications:
+- **Mass and Inertia**: Set to critical extreme values to influence the physical properties calculation.
+- **Soft Shape Geometry**: Introduced a mock `soft_shape` with vertices that can trigger the creation of a soft collision shape.
+- **Reduced Complexity**: Reduced nesting depth to 5 for simplicity and increased focus on potential crash-inducing components.
+
+### Intent:
+- **Soft Collision Initialization**: By introducing the hypothetical `soft_shape` structure, this setup suggests the necessity of a soft collision shape, potentially triggering the assertion.
+- **Extreme Values**: Utilizing extreme floating-point values increases the likelihood of breaking logical checks and handling routines that are untested against such inputs.
+
+This crafted seed should incite the initialization processes that could lead to the assertion `assert(mSoftCollShape == nullptr);` being violated. Adjustments should be made if the surrounding logic of the assertion is better understood.

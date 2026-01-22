@@ -1,0 +1,246 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the `DART_ASSERT(mElbowJoint)` assertion in the specified code context, we need to ensure that the `mElbowJoint` object is null when passed to the `HumanArmJointLimitConstraint` constructor. Since the SDF/ERB file describes the simulation setup and models, we must ensure that the elbow joint is either missing or improperly defined in a way that it isn't recognized as a valid joint object in the DART framework.
+
+Here's a modified version of the SDF/ERB seed designed to achieve this:
+
+```xml
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <physics name="1ms" type="ignore">
+      <real_time_factor>0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="model2">
+      <pose>0 -2 0.5 0 0 0</pose>
+      <link name="base_link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.166666667</ixx>
+            <ixy>0.00</ixy>
+            <ixz>0.00</ixz>
+            <iyy>0.166666667</iyy>
+            <iyz>0.00</iyz>
+            <izz>0.166666667</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 0</ambient>
+            <diffuse>1 1 0</diffuse>
+            <specular>0.1 0.1 0 1</specular>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+      <link name="rotor_link">
+        <pose>0 0 0.6 0 0 0</pose>
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>1.66667E-05</ixx>
+            <ixy>0.00</ixy>
+            <ixz>0.00</ixz>
+            <iyy>0.000841667</iyy>
+            <iyz>0.00</iyz>
+            <izz>0.000841667</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 0.1 0.1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0.5 0</ambient>
+            <diffuse>1 0.5 0</diffuse>
+            <specular>0.1 0.1 0 1</specular>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 0.1 0.1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+      <!-- Elbow joint is intentionally missing to trigger the assertion -->
+      <model name="model21">
+        <pose>1 0 0 0 0 0</pose>
+        <link name="base_link">
+          <inertial>
+            <mass>1.0</mass>
+            <inertia>
+              <ixx>0.166666667</ixx>
+              <ixy>0.00</ixy>
+              <ixz>0.00</ixz>
+              <iyy>0.166666667</iyy>
+              <iyz>0.00</iyz>
+              <izz>0.166666667</izz>
+            </inertia>
+          </inertial>
+          <visual name="visual">
+            <geometry>
+              <box>
+                <size>1 1 1</size>
+              </box>
+            </geometry>
+            <material>
+              <ambient>0 1 1</ambient>
+              <diffuse>0 1 1</diffuse>
+              <specular>0.1 0.1 0 1</specular>
+            </material>
+          </visual>
+          <collision name="collision">
+            <geometry>
+              <box>
+                <size>1 1 1</size>
+              </box>
+            </geometry>
+          </collision>
+        </link>
+        <link name="rotor_link">
+          <pose>0 0 0.6 0 0 0</pose>
+          <inertial>
+            <mass>0.01</mass>
+            <inertia>
+              <ixx>1.66667E-05</ixx>
+              <ixy>0.00</ixy>
+              <ixz>0.00</ixz>
+              <iyy>0.000841667</iyy>
+              <iyz>0.00</iyz>
+              <izz>0.000841667</izz>
+            </inertia>
+          </inertial>
+          <visual name="visual">
+            <geometry>
+              <box>
+                <size>1 0.1 0.1</size>
+              </box>
+            </geometry>
+            <material>
+              <ambient>1 0.5 0</ambient>
+              <diffuse>1 0.5 0</diffuse>
+              <specular>0.1 0.1 0 1</specular>
+            </material>
+          </visual>
+          <collision name="collision">
+            <geometry>
+              <box>
+                <size>1 0.1 0.1</size>
+              </box>
+            </geometry>
+          </collision>
+        </link>
+        <joint name="rotor_joint" type="revolute">
+          <parent>base_link</parent>
+          <child>rotor_link</child>
+          <axis>
+            <dynamics>
+              <damping>0.5</damping>
+            </dynamics>
+            <limit>
+              <lower>-3.14159265</lower>
+              <upper>3.14159265</upper>
+            </limit>
+            <xyz>0 0 1</xyz>
+          </axis>
+        </joint>
+      </model>
+      <plugin
+        filename="gz-sim-joint-position-controller-system"
+        name="gz::sim::systems::JointPositionController">
+        <joint_name>rotor_joint</joint_name>
+        <topic>/model2/cmd_rotor</topic>
+        <p_gain>30</p_gain>
+        <i_gain>0.05</i_gain>
+      </plugin>
+      <plugin
+        filename="gz-sim-joint-position-controller-system"
+        name="gz::sim::systems::JointPositionController">
+        <joint_name>model21::rotor_joint</joint_name>
+        <topic>/model21/cmd_rotor</topic>
+        <p_gain>30</p_gain>
+        <i_gain>0.05</i_gain>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Explanation:
+- This mutation involves removing the definition of the "elbow" joint (`model21_joint`), which would typically be linked in a similar manner to the shoulder joint. By not defining an elbow joint within the model, we aim to ensure that when the model is parsed and an instance of `HumanArmJointLimitConstraint` is instantiated, the `mElbowJoint` variable will be `null` or not properly initialized, causing the assertion to fail. This tests the robustness of the system against incomplete or incorrect model definitions.

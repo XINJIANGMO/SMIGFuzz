@@ -1,0 +1,128 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+def nasty_float()
+  # Generate extreme float values
+  [-0.0, 1e-320, 1e308, Float::INFINITY, -Float::INFINITY, Float::NAN].sample
+end
+
+def choose(xs)
+  xs.sample
+end
+
+def r(max_val)
+  rand(max_val)
+end
+%>
+<?xml version='1.0'?>
+<sdf version="1.9">
+  <world name="drive_to_pose_controller">
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title><%= choose(["3D View", "Impossible View"]) %></title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state"><%= choose(["docked", "floating"]) %></property>
+        </gz-gui>
+
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light><%= nasty_float() %> <%= nasty_float() %> <%= nasty_float() %></ambient_light>
+        <background_color><%= nasty_float() %> <%= nasty_float() %> <%= nasty_float() %></background_color>
+        <camera_pose><%= nasty_float() %> <%= nasty_float() %> <%= nasty_float() %> 0 0.78 -2.35</camera_pose>
+      </plugin>
+
+      <!-- World control -->
+      <plugin filename="WorldControl" name="World control">
+        <gz-gui>
+          <title>World control</title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="bool" key="resizable">false</property>
+          <property type="double" key="height"><%= nasty_float() %></property>
+          <property type="double" key="z"><%= nasty_float() %></property>
+          <property type="string" key="state"><%= choose(["floating", "docked"]) %></property>
+          <anchors target="3D View">
+            <line own="left" target="left"/>
+            <line own="bottom" target="bottom"/>
+          </anchors>
+        </gz-gui>
+        <play_pause><%= choose(["true", "false"]) %></play_pause>
+        <step><%= choose(["true", "false"]) %></step>
+        <start_paused><%= choose(["true", "false"]) %></start_paused>
+        <use_event><%= choose(["true", "false"]) %></use_event>
+      </plugin>
+
+      <!-- Inspector -->
+      <plugin filename="ComponentInspector" name="Component inspector">
+        <gz-gui>
+          <property type="string" key="state"><%= choose(["docked", "floating"]) %></property>
+        </gz-gui>
+      </plugin>
+    </gui>
+
+    <gravity><%= nasty_float() %> <%= nasty_float() %> <%= nasty_float() %></gravity>
+    <physics default="0" name="default_physics" type="ode">
+      <max_step_size><%= nasty_float() %></max_step_size>
+      <real_time_factor><%= nasty_float() %></real_time_factor>
+      <real_time_update_rate><%= nasty_float() %></real_time_update_rate>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <model name="DeliveryBot">
+      <include>
+        <pose>1.78 9.31 0.1 0 0 -1.57</pose>
+        <uri>
+          https://fuel.gazebosim.org/1.0/OpenRobotics/models/DeliveryBot
+        </uri>
+
+        <!-- Differential Drive -->
+        <plugin
+          filename="gz-sim-diff-drive-system"
+          name="gz::sim::systems::DiffDrive">
+          <left_joint>joint_tire_left</left_joint>
+          <right_joint>joint_tire_right</right_joint>
+          <wheel_separation><%= nasty_float() %></wheel_separation>
+          <wheel_radius><%= nasty_float() %></wheel_radius>
+          <max_linear_acceleration><%= nasty_float() %></max_linear_acceleration>
+          <min_linear_acceleration><%= nasty_float() %></min_linear_acceleration>
+          <max_angular_acceleration><%= nasty_float() %></max_angular_acceleration>
+          <min_angular_acceleration><%= nasty_float() %></min_angular_acceleration>
+          <max_linear_velocity><%= nasty_float() %></max_linear_velocity>
+          <min_linear_velocity><%= nasty_float() %></min_linear_velocity>
+          <max_angular_velocity><%= nasty_float() %></max_angular_velocity>
+          <min_angular_velocity><%= nasty_float() %></min_angular_velocity>
+        </plugin>
+
+        <!-- Odometry Publisher -->
+        <plugin
+          filename="gz-sim-odometry-publisher-system"
+          name="gz::sim::systems::OdometryPublisher">
+        </plugin>
+
+        <!-- Drive To Pose Controller -->
+        <plugin
+          filename="gz-sim-drive-to-pose-controller-system"
+          name="gz::sim::systems::DriveToPoseController">
+          <linear_p_gain><%= nasty_float() %></linear_p_gain>
+          <angular_p_gain><%= nasty_float() %></angular_p_gain>
+          <linear_deviation><%= nasty_float() %></linear_deviation>
+          <angular_deviation><%= nasty_float() %></angular_deviation>
+        </plugin>
+      </include>
+    </model>
+
+  </world>
+</sdf>

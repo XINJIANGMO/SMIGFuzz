@@ -1,0 +1,137 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_mecanum_drive">
+    <physics name="unrealistic_physics" type="ode">
+      <max_step_size>2.0</max_step_size>
+      <real_time_factor>0.1</real_time_factor>
+    </physics>
+
+    <plugin filename="random-plugin" name="random::plugin::UnpredictableBehavior">
+      <property>UnclearEffect</property>
+    </plugin>
+
+    <light type="spot" name="mystical_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 100 0 0 0</pose>
+      <diffuse>0 1 0 1</diffuse>
+      <specular>0 0 1 1</specular>
+      <attenuation>
+        <range>0.1</range>
+        <constant>0.01</constant>
+        <linear>0.0</linear>
+        <quadratic>0.0</quadratic>
+      </attenuation>
+      <direction>1 -1 -1</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>-100 -100 0.1</size>
+            </box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>-0.5</mu>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>50</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+            <specular>0 0 1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='chaotic_vehicle' xmlns:gz="http://gazebosim.org/schema">
+      <pose>0 0 10 0 0 0</pose>
+      <link name='chassis'>
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>-1000</mass>
+          <inertia>
+            <ixx>-100</ixx>
+            <ixy>-100</ixy>
+            <ixz>0</ixz>
+            <iyy>-100</iyy>
+            <iyz>0</iyz>
+            <izz>-100</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <cylinder>
+              <radius>1</radius>
+              <length>10</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.8 0.2 0.2 1</ambient>
+            <diffuse>0.2 0.8 0.2 1</diffuse>
+            <specular>0.2 0.2 0.8 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <cylinder>
+              <radius>1</radius>
+              <length>10</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='infinite_spin_joint' type='revolute'>
+        <parent>chassis</parent>
+        <child>chassis</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1.79769e+308</lower>
+            <upper>1.79769e+308</upper>
+          </limit>
+          <damping>1e308</damping>
+        </axis>
+      </joint>
+
+      <sensor name='chaos_sensor' type='contact'>
+        <always_on>true</always_on>
+        <update_rate>0.1</update_rate>
+        <contact>
+          <collision>collision</collision>
+        </contact>
+      </sensor>
+
+      <plugin
+        filename="gz-sim-nonsensical-system"
+        name="gz::sim::systems::NonsenseDrive">
+        <random_parameter>chaotic_value</random_parameter>
+      </plugin>
+    </model>
+  </world>
+</sdf>

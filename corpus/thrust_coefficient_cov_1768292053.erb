@@ -1,0 +1,139 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="thruster">
+
+    <physics name="extreme" type="none">
+      <!-- Attempt to break real-time factor -->
+      <real_time_factor>-1</real_time_factor>
+    </physics>
+
+    <!-- Zero gravity could lead to stability issues -->
+    <gravity>0 0 0</gravity>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <!-- Overflow values for range and attenuation -->
+        <range>1e+308</range>
+        <constant>1e+308</constant>
+        <linear>1e+308</linear>
+        <quadratic>1e+308</quadratic>
+      </attenuation>
+      <!-- Singular direction vector -->
+      <direction>0 0 1e-308</direction>
+    </light>
+
+    <model name="sub">
+
+      <link name="body">
+        <pose>0 0 0   0 1.57 0</pose>
+        <inertial>
+          <!-- Zero and negative mass values -->
+          <mass>0</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>-1</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <!-- Singular radius and length -->
+              <length>0</length>
+              <radius>1e-308</radius>
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+
+      <link name="propeller">
+        <pose>-1.05 0 0 0 0 0</pose>
+        <inertial>
+          <!-- Negative mass value -->
+          <mass>-0.1</mass>
+          <inertia>
+            <!-- Zero inertia values -->
+            <ixx>0</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0</iyy>
+            <iyz>0</iyz>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <!-- Extreme size dimensions -->
+              <size>1e+308 0 1e-308</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="propeller_joint" type="revolute">
+        <parent>body</parent>
+        <child>propeller</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <!-- Extreme limits potentially leading to overflow/underflow -->
+            <lower>-1e+308</lower>
+            <upper>1e+308</upper>
+            <effort>1e308</effort>
+            <velocity>-1e308</velocity>
+          </limit>
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-thruster-system"
+        name="gz::sim::systems::Thruster">
+        <namespace>custom</namespace>
+        <joint_name>propeller_joint</joint_name>
+        <!-- Negative fluid density -->
+        <fluid_density>-950</fluid_density>
+        <!-- Extreme propeller diameter -->
+        <propeller_diameter>1e308</propeller_diameter>
+        <velocity_control>true</velocity_control>
+        <!-- Negative thrust command -->
+        <max_thrust_cmd>-300</max_thrust_cmd>
+        <min_thrust_cmd>-1e9</min_thrust_cmd>
+        <!-- Singular wake fraction -->
+        <wake_fraction>0</wake_fraction>
+        <!-- Extreme alpha values -->
+        <alpha_1>1e308</alpha_1>
+        <alpha_2>-1e308</alpha_2>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

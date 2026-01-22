@@ -1,0 +1,71 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion, we need to create a scenario where the BodyNode's index doesn't align with its expected position in the Skeleton's cache. This could potentially be influenced by how the links are named or structured:
+
+Here is a modified version of the SDF/ERB file, designed to poison the values and cause the assertion to fail:
+
+```xml
+<sdf version="1.9">
+  <world name="default">
+    <model name="example_model">
+      <static>false</static>
+      <link name="link0">
+        <pose>0 0 0 0 0 0</pose>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <link name="0link">
+        <pose>0 0 0 0 0 0</pose>
+        <collision name="collision0">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual0">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <plugin name="example_plugin" filename="libexample_plugin.so">
+        <header>example_header</header>
+        <position>0.0</position>
+        <velocity>0.0</velocity>
+        <normalized>1.0</normalized>
+      </plugin>
+    </model>
+    <gravity>0 0 -9.81</gravity>
+  </world>
+</sdf>
+```
+
+In this mutation:
+- I adjusted the sequence of link names from `link` to `link0` and added another link with a confusing name `0link`. This could potentially trigger inconsistencies in indexing if the parsing algorithm relies on alphabetical order inadvertently.
+- This mutation targets the idea that the indexing or mapping of links could be confused by unusual naming conventions, thus triggering the assertion when the indexing doesn't match expected indices within the Skeleton's cache.

@@ -1,0 +1,203 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the `DART_ASSERT(isActive());` assertion, we need to ensure that the `ContactConstraint` becomes inactive. This usually involves setting conditions such as unrealistic mass, NaN values in velocity, or extreme parameters that are likely to deactivate constraints between two body nodes. Below is the mutated ERB designed to target the assertion by tweaking the extreme values and introducing conditions that could deactivate the constraint:
+
+```xml
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="heightmap">
+    <physics name="extreme_physics" type="ignored">
+      <dart>
+        <collision_detector>bullet</collision_detector>
+      </dart>
+    </physics>
+
+    <light type="directional" name="extreme_sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 <%= nasty_float %> 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="sphere_red">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <link name="sphere_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sphere_green">
+      <pose><%= nasty_float %> -<%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <link name="sphere_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sphere_blue">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <link name="sphere_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sphere_yellow">
+      <pose><%= nasty_float %> -<%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+      <link name="sphere_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>
+        https://fuel.gazebosim.org/1.0/chapulina/models/Heightmap Bowl
+      </uri>
+    </include>
+  </world>
+</sdf>
+```
+
+This mutation extensively uses `nasty_float` values to introduce NaNs and extreme values, potentially causing the constraints to deactivate, triggering the target assertion.

@@ -1,0 +1,41 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Sphere.cc:82][0m Value of <radius> is negative. Using default value of 1.0.
+gz sim -r -s --iterations 2000 generated/fuzz_1768456820.sdf: ./dart/dynamics/SphereShape.cpp:68: void dart::dynamics::SphereShape::setRadius(double): Assertion `radius > 0.0' failed.
+Stack trace (most recent call last):
+#31   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b74df10, in 
+#30   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b751e18, in 
+#29   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b818018, in void gz::sim::v9::EntityComponentManager::EachNew<gz::sim::v9::components::Component<std::add_lvalue_reference<void>, gz::sim::v9::components::ModelTag, gz::sim::v9::serializers::DefaultSerializer<std::add_lvalue_reference<void> > >, gz::sim::v9::components::Component<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, gz::sim::v9::components::NameTag, gz::sim::v9::serializers::StringSerializer>, gz::sim::v9::components::Component<gz::math::v8::Pose3<double>, gz::sim::v9::components::PoseTag, gz::sim::v9::serializers::DefaultSerializer<gz::math::v8::Pose3<double> > >, gz::sim::v9::components::Component<unsigned long, gz::sim::v9::components::ParentEntityTag, gz::sim::v9::serializers::DefaultSerializer<unsigned long> > >(gz::sim::v9::EntityComponentManager::identity<std::function<bool (unsigned long const&, gz::sim::v9::components::Component<std::add_lvalue_reference<void>, gz::sim::v9::components::ModelTag, gz::sim::v9::serializers::DefaultSerializer<std::add_lvalue_reference<void> > > const*, gz::sim::v9::components::Component<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, gz::sim::v9::components::NameTag, gz::sim::v9::serializers::StringSerializer> const*, gz::sim::v9::components::Component<gz::math::v8::Pose3<double>, gz::sim::v9::components::PoseTag, gz::sim::v9::serializers::DefaultSerializer<gz::math::v8::Pose3<double> > > const*, gz::sim::v9::components::Component<unsigned long, gz::sim::v9::components::ParentEntityTag, gz::sim::v9::serializers::DefaultSerializer<unsigned long> > const*)> >::type) const
+#28   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b85d2b9, in 
+#27   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b8dccb2, in 
+#26   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b94bc51, in 
+#25   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b783d04, in 
+#24   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b78f905, in 
+#23   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b79fb27, in 
+#22   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b75099c, in 
+#21   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x774e6b817287, in 
+#20   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59dee177, in virtual thunk to gz::physics::dartsim::SDFFeatures::ConstructSdfModel(gz::physics::Identity const&, sdf::v15::Model const&)
+#19   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59dd9219, in gz::physics::dartsim::SDFFeatures::ConstructSdfModel(gz::physics::Identity const&, sdf::v15::Model const&)
+#18   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59dda9d8, in gz::physics::dartsim::SDFFeatures::ConstructSdfModelImpl(unsigned long, sdf::v15::Model const&)
+#17   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59de461d, in gz::physics::dartsim::SDFFeatures::FindOrConstructLink(std::shared_ptr<dart::dynamics::Skeleton> const&, gz::physics::Identity const&, sdf::v15::Model const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+#16   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59ddd436, in gz::physics::dartsim::SDFFeatures::ConstructSdfLink(gz::physics::Identity const&, sdf::v15::Link const&)
+#15   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59ddf7a3, in gz::physics::dartsim::SDFFeatures::ConstructSdfCollision(gz::physics::Identity const&, sdf::v15::Collision const&)
+#14   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59dd5769, in 
+#13   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59dd395d, in 
+#12   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59df3808, in 
+#11   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59df9fb5, in 
+#10   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59e03a2a, in 
+#9    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59e0d89c, in std::__shared_count<(__gnu_cxx::_Lock_policy)2>::__shared_count<dart::dynamics::SphereShape, std::allocator<void>, double>(dart::dynamics::SphereShape*&, std::_Sp_alloc_shared_tag<std::allocator<void> >, double&&)
+#8    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59e17edd, in 
+#7    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x774e59e26dba, in 
+#6    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x774e59130580, in dart::dynamics::SphereShape::SphereShape(double)
+#5    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x774e5912ec45, in dart::dynamics::SphereShape::setRadius(double)
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x774e8883b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x774e8882881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x774e888288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x774e8884527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x774e8889eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 976410 1000)
+Aborted (core dumped)

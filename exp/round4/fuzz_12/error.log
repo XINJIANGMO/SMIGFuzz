@@ -1,0 +1,41 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+gz sim -r -s --iterations 2000 generated/fuzz_1768516582.sdf: ./OgreMain/include/OgreAxisAlignedBox.h:250: void Ogre::AxisAlignedBox::setExtents(const Ogre::Vector3&, const Ogre::Vector3&): Assertion `(min.x <= max.x && min.y <= max.y && min.z <= max.z) && "The minimum corner of the box must be less than or equal to maximum corner"' failed.
+Stack trace (most recent call last) in thread 16600:
+#31   Object "[0xffffffffffffffff]", at 0xffffffffffffffff, in 
+#30   Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d4129c6b, in 
+#29   Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d409caa3, in 
+#28   Object "/lib/x86_64-linux-gnu/libstdc++.so.6", at 0x74f0cececdb3, in 
+#27   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31f781b, in std::thread::_State_impl<std::thread::_Invoker<std::tuple<void (gz::sim::v9::systems::SensorsPrivate::*)(), gz::sim::v9::systems::SensorsPrivate*> > >::_M_run()
+#26   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31fc8d9, in std::thread::_Invoker<std::tuple<void (gz::sim::v9::systems::SensorsPrivate::*)(), gz::sim::v9::systems::SensorsPrivate*> >::operator()()
+#25   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a32018f6, in void std::thread::_Invoker<std::tuple<void (gz::sim::v9::systems::SensorsPrivate::*)(), gz::sim::v9::systems::SensorsPrivate*> >::_M_invoke<0ul, 1ul>(std::_Index_tuple<0ul, 1ul>)
+#24   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a3205e2a, in 
+#23   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a3209bb3, in 
+#22   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31363c9, in 
+#21   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a313518a, in 
+#20   Object "/home/momo/w_s/install/lib/libgz-sim9-rendering.so.9", at 0x74f0a2940985, in gz::sim::v9::RenderUtil::Update()
+#19   Object "/home/momo/w_s/install/lib/libgz-sim9-rendering.so.9", at 0x74f0a29dfb60, in std::function<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > (unsigned long const&, sdf::v15::Sensor const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)>::operator()(unsigned long const&, sdf::v15::Sensor const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const
+#18   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a3170ee8, in 
+#17   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a318e3e3, in 
+#16   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31a5601, in 
+#15   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31bb63d, in 
+#14   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31ce1e6, in 
+#13   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31db7a1, in 
+#12   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a31e5ce4, in 
+#11   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-sensors-system.so", at 0x74f0a313fa96, in 
+#10   Object "/home/momo/w_s/install/lib/libgz-sensors9-depth_camera.so.9", at 0x74f0aaba9193, in gz::sensors::v9::DepthCameraSensor::SetScene(std::shared_ptr<gz::rendering::v9::Scene>)
+#9    Object "/home/momo/w_s/install/lib/libgz-sensors9-depth_camera.so.9", at 0x74f0aaba7582, in gz::sensors::v9::DepthCameraSensor::CreateCamera()
+#8    Object "/home/momo/w_s/install/lib/libgz-sensors9-camera.so.9", at 0x74f0a39b53eb, in gz::sensors::v9::CameraSensor::UpdateLensIntrinsicsAndProjection(std::shared_ptr<gz::rendering::v9::Camera>, sdf::v15::Camera&)
+#7    Object "/home/momo/w_s/install/lib/gz-rendering-9/engine-plugins/libgz-rendering-ogre2.so", at 0x74f099637277, in gz::rendering::v9::Ogre2DepthCamera::ProjectionMatrix() const
+#6    Object "/usr/lib/x86_64-linux-gnu/OGRE-2.3/libOgreNextMain.so.2.3.1", at 0x74f0a03bb208, in Ogre::Frustum::getProjectionMatrix() const
+#5    Object "/usr/lib/x86_64-linux-gnu/OGRE-2.3/libOgreNextMain.so.2.3.1", at 0x74f0a03c50dc, in Ogre::Frustum::updateFrustumImpl() const
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d403b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d402881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d40288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d404527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x74f0d409eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 16565 1000)
+Aborted (core dumped)

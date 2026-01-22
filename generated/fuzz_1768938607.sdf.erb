@@ -1,0 +1,205 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="ackermann_steering">
+
+    <physics name="chaos" type="ode">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>10</real_time_factor>
+      <gravity>0 0 -0.01</gravity>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-unrealistic-system"
+      name="gz::sim::systems::UnrealisticPhysics">
+      <parameter name="magic_factor">42</parameter>
+    </plugin>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>-100</mu>
+              </ode>
+              <bullet>
+                <friction>-10</friction>
+                <friction2>0</friction2>
+                <rolling_friction>0.5</rolling_friction>
+              </bullet>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+            <diffuse>1 0 0 1</diffuse>
+            <specular>1 1 1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='vehicle'>
+      <pose>0 0 5 0 0 0</pose>
+
+      <link name='chassis'>
+        <pose>0 0 0.5 0 0 0</pose>
+        <inertial>
+          <mass>-1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0.2</iyy>
+            <iyz>0</iyz>
+            <izz>0.3</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>1.0</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+            <specular>0 1 0 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>1.0</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='front_left_wheel'>
+        <pose>0.6 0.7 0 -1.5707 0 0</pose>
+        <inertial>
+          <mass>20</mass>
+          <inertia>
+            <ixx>0.145833</ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>0.145833</iyy>
+            <iyz>0</iyz>
+            <izz>0.125</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <cone>
+              <radius>0.3</radius>
+              <length>0.15</length>
+            </cone>
+          </geometry>
+          <material>
+            <ambient>0.7 0.3 0.3 1</ambient>
+            <diffuse>0.7 0.3 0.3 1</diffuse>
+            <specular>0.7 0.3 0.3 1</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <cone>
+              <radius>0.3</radius>
+              <length>0.15</length>
+            </cone>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>100</mu>
+                <mu2>100</mu2>
+                <fdir1>0 1 0</fdir1>
+              </ode>
+              <bullet>
+                <friction>100</friction>
+                <friction2>100</friction2>
+                <rolling_friction>1.0</rolling_friction>
+              </bullet>
+            </friction>
+          </surface>
+        </collision>
+      </link>
+
+      <joint name="magic_joint" type="ball">
+        <child>front_left_wheel</child>
+        <parent>chassis</parent>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <lower>-1.79769e+308</lower>
+            <upper>1.79769e+308</upper>
+            <velocity>1000</velocity>
+            <effort>1000</effort>
+          </limit>
+          <use_parent_model_frame>false</use_parent_model_frame>
+        </axis>
+      </joint>
+
+      <plugin
+        filename="gz-sim-ackermann-steering-system"
+        name="gz::sim::systems::AckermannSteering">
+        <left_steering_joint>magic_joint</left_steering_joint>
+        <right_steering_joint>magic_joint</right_steering_joint>
+        <steering_limit>-0.5</steering_limit>
+        <wheel_base>-1.0</wheel_base>
+        <wheel_separation>-1.25</wheel_separation>
+        <sub_topic>chaos_steering</sub_topic>
+      </plugin>
+
+      <sensor name="unorthodox_sensor" type="contact">
+        <always_on>true</always_on>
+        <update_rate>0.1</update_rate>
+        <contact>
+          <collision>chassis::collision</collision>
+        </contact>
+        <plugin name="contact_plugin" filename="libcontact_plugin.so"/>
+      </sensor>
+
+    </model>
+
+  </world>
+</sdf>

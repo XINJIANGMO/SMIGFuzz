@@ -1,0 +1,125 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -0.0, -1.0, -9999.9, 1.0e9, 1.0e-320, 1.0e308, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="dem_heightmap">
+
+    <spherical_coordinates>
+      <!-- Introducing contradictory surface model -->
+      <surface_model>INVALID_SURFACE_MODEL</surface_model>
+    </spherical_coordinates>
+
+    <!-- gravity of the moon with reversed direction -->
+    <gravity>0 0 1.62</gravity>
+
+    <physics name="extreme_physics" type="ignored">
+      <dart>
+        <!-- Invalid collision detector and reversed logic -->
+        <collision_detector>valid_detector</collision_detector>
+        <!-- Test negative max step size with a large value -->
+        <max_step_size>-1e9</max_step_size>
+        <!-- Use impossible value for real_time_update_rate -->
+        <real_time_update_rate><%= nasty_float %></real_time_update_rate>
+      </dart>
+    </physics>
+
+    <gui fullscreen="1">
+      <plugin filename="InvalidPlugin" name="3D View Invalid">
+        <gz-gui>
+          <title>Invalid 3D View</title>
+          <property type="bool" key="showTitleBar">true</property>
+          <property type="string" key="state">invalid_state</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>nonexistent_scene</scene>
+        <ambient_light><%= nasty_float %> 0 0</ambient_light>
+        <background_color>0.0 0.0 0.0</background_color>
+        <camera_pose>-11.526359 19.527456 24.174088 0 0.559400 -0.989541</camera_pose>
+      </plugin>
+    </gui>
+
+    <light type="directional" name="invalid_sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 10 0 0 <%= nasty_float %></pose>
+      <diffuse><%= nasty_float %> 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <!-- Using negative range -->
+        <range><%= -r(0.1, 10) %></range>
+        <constant>-0.9</constant>
+        <linear>-0.01</linear>
+        <quadratic>-0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 <%= nasty_float %></direction>
+    </light>
+
+    <model name="invalid_box">
+      <pose><%= nasty_float %> 0 25 0 0 0</pose>
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <!-- Negative inertia component to test instability -->
+            <ixx>-1</ixx>
+            <ixy>-1</ixy>
+            <ixz>-1</ixz>
+            <iyy>-1</iyy>
+            <iyz>-1</iyz>
+            <izz>-1</izz>
+          </inertia>
+          <!-- Testing negative mass -->
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <!-- Negative size, physically impossible -->
+              <size><%= -r(0.1, 10) %> <%= -r(0.1, 10) %> <%= -r(0.1, 10) %></size>
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 <%= nasty_float %></ambient>
+            <diffuse>1 0 0 <%= nasty_float %></diffuse>
+            <specular>1 0 0 <%= nasty_float %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>
+        https://invalid.uri.models/Moon DEM
+      </uri>
+    </include>
+
+  </world>
+</sdf>

@@ -1,0 +1,242 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="diff_drive">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>1e308</max_step_size> <!-- Extremely large step size -->
+      <real_time_factor>-1</real_time_factor> <!-- Negative real-time factor -->
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 1e308 0 0 0</pose> <!-- Position the light at an extreme height -->
+      <diffuse>NaN NaN NaN NaN</diffuse> <!-- Non-numeric diffuse color -->
+      <specular>Inf Inf Inf Inf</specular> <!-- Infinite specular color -->
+      <attenuation>
+        <range>-1000</range> <!-- Negative range -->
+        <constant>1.1</constant> <!-- Greater than 1 constant factor -->
+        <linear>-0.01</linear> <!-- Negative linear factor -->
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>0 0 0</direction> <!-- Zero direction vector -->
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Zero normal vector -->
+              <size>0 0</size> <!-- Zero size -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Zero normal vector -->
+              <size>0 0</size> <!-- Zero size -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient> <!-- Non-numeric ambient color -->
+            <diffuse>Inf Inf Inf 1</diffuse> <!-- Infinite diffuse color -->
+            <specular>NaN NaN NaN 1</specular> <!-- Non-numeric specular color -->
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='vehicle'>
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Non-numeric pose -->
+
+      <link name='chassis'>
+        <pose>-Inf Inf NaN 0 -0 0</pose> <!-- Invalid pose with Inf and NaN -->
+        <inertial>
+          <mass>-1.14395</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>-0.126164</ixx> <!-- Negative inertia -->
+            <ixy>NaN</ixy> <!-- Non-numeric inertia -->
+            <ixz>Inf</ixz> <!-- Infinite inertia -->
+            <iyy>-0.416519</iyy> <!-- Negative inertia -->
+            <iyz>NaN</iyz>
+            <izz>Inf</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <box>
+              <size>Inf NaN -1</size> <!-- Invalid size with Inf, NaN, and negative values -->
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 1.0 NaN</ambient> <!-- Non-numeric alpha -->
+            <diffuse>NaN NaN NaN 1</diffuse> <!-- Non-numeric RGB -->
+            <specular>Inf 0.0 1.0 1</specular> <!-- Infinite color value -->
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <box>
+              <size>-2.01142 -1 -0.568726</size> <!-- Negative size -->
+            </box>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='left_wheel'>
+        <pose>1e308 -1e308 0 -1.5707 0 0</pose> <!-- Extreme position values -->
+        <inertial>
+          <mass>NaN</mass> <!-- Non-numeric mass -->
+          <inertia>
+            <ixx>Inf</ixx> <!-- Infinite inertia -->
+            <ixy>-Inf</ixy> <!-- Negative infinite inertia -->
+            <ixz>NaN</ixz> <!-- Non-numeric inertia -->
+            <iyy>-Inf</iyy>
+            <iyz>NaN</iyz>
+            <izz>Inf</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>-0.3</radius> <!-- Negative radius -->
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>Inf Inf Inf 1</ambient> <!-- Infinite ambient color -->
+            <diffuse>NaN NaN NaN 1</diffuse> <!-- Non-numeric diffuse color -->
+            <specular>Inf Inf Inf 1</specular> <!-- Infinite specular color -->
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>-0.3</radius> <!-- Negative radius -->
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='right_wheel'>
+        <pose>-1e308 1e308 0 -1.5707 0 0</pose> <!-- Extreme position values -->
+        <inertial>
+          <mass>-2</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>0.145833</ixx>
+            <ixy>NaN</ixy> <!-- Non-numeric inertia -->
+            <ixz>Inf</ixz> <!-- Infinite inertia -->
+            <iyy>0.145833</iyy>
+            <iyz>NaN</iyz>
+            <izz>Inf</izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>Inf</radius> <!-- Infinite radius -->
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.2 NaN</ambient> <!-- Non-numeric alpha -->
+            <diffuse>NaN NaN NaN 1</diffuse> <!-- Non-numeric RGB -->
+            <specular>Inf Inf Inf 1</specular> <!-- Infinite specular color -->
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>Inf</radius> <!-- Infinite radius -->
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='caster'>
+        <pose>0 0 0 0 0 0</pose> <!-- Zero pose -->
+        <inertial>
+          <mass>1e-320</mass> <!-- Extremely small mass -->
+          <inertia>
+            <ixx>NaN</ixx> <!-- Non-numeric inertia -->
+            <ixy>-Inf</ixy> <!-- Negative infinite inertia -->
+            <ixz>NaN</ixz> <!-- Non-numeric inertia -->
+            <iyy>Inf</iyy> <!-- Infinite inertia -->
+            <iyz>NaN</iyz>
+            <izz>-Inf</izz> <!-- Negative infinite inertia -->
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius>0</radius> <!-- Zero radius -->
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient> <!-- Non-numeric ambient color -->
+            <diffuse>Inf Inf Inf 1</diffuse> <!-- Infinite diffuse color -->
+            <specular>NaN NaN NaN 1</specular> <!-- Non-numeric specular color -->
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius>0</radius> <!-- Zero radius -->
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='left_wheel_joint' type='revolute'>
+        <parent>chassis</parent>
+        <child>left_wheel</child>
+        <axis>
+          <xyz>NaN NaN NaN</xyz> <!-- Non-numeric axis -->
+          <limit>
+            <lower>-Inf</lower> <!-- Negative infinite lower limit -->
+            <upper>NaN</upper> <!-- Non-numeric upper limit -->
+          </limit>
+        </axis>
+      </joint>
+
+      <joint name='right_wheel_joint' type='revolute'>
+        <parent>chassis</parent>
+        <child>right_wheel</child>
+        <axis>
+          <xyz>Inf Inf Inf</xyz> <!-- Infinite axis -->
+          <limit>
+            <lower>NaN</lower> <!-- Non-numeric lower limit -->
+            <upper>-Inf</upper> <!-- Negative infinite upper limit -->
+          </limit>
+        </axis>
+      </joint>
+
+      <joint name='caster_wheel' type='ball'>
+        <parent>chassis</parent>
+        <child>caster</child>
+      </joint>
+
+    </model>
+
+  </world>
+</sdf>

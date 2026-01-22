@@ -1,0 +1,92 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaos_world">
+    <physics name="chaotic_physics" type="<%= choose('ode', 'bullet', 'darts') %>">
+      <real_time_update_rate><%= r(-1000, 1000) %></real_time_update_rate>
+      <max_step_size><%= nasty_float %></max_step_size>
+      <gravity><%= r(-20, 20) %> <%= r(-20, 20) %> <%= r(-20, 20) %></gravity>
+      <magnetic_field><%= r(-5, 5) %> <%= r(-5, 5) %> <%= r(-5, 5) %></magnetic_field>
+    </physics>
+
+    <plugin
+      filename="UnexpectedWorldPlugin"
+      name="gz::sim::UnexpectedWorldPlugin">
+      <world_key><%= nasty_float %></world_key>
+      <random_tag><%= choose('extra', 'chaos', 'unpredictable') %></random_tag>
+      <capture_unrealistic_behaviors><%= choose('true', 'false', 'maybe') %></capture_unrealistic_behaviors>
+    </plugin>
+
+    <model name="mystery_box">
+      <plugin
+        filename="MysteryModelPlugin"
+        name="gz::sim::MysteryModelPlugin">
+        <model_key><%= r(-1000, 1000) %></model_key>
+        <random_behavior><%= choose('ambiguous', 'nonsensical', 'undefined') %></random_behavior>
+        <quantum_effect><%= choose('entangled', 'superposition', 'quantum_tunneling') %></quantum_effect>
+      </plugin>
+
+      <link name="link_42">
+        <sensor name="seismic_sensor" type="seismic">
+          <always_on><%= choose('true', 'false') %></always_on>
+          <plugin
+            filename="SeismicSensorPlugin"
+            name="gz::sim::SeismicSensorPlugin">
+            <sensor_key><%= nasty_float %></sensor_key>
+            <chaos_factor><%= r(-100, 100) %></chaos_factor>
+          </plugin>
+        </sensor>
+        <sensor name="thermal_camera" type="thermal">
+          <plugin
+            filename="ThermalSensorPlugin"
+            name="gz::sim::ThermalSensorPlugin">
+            <sensor_key><%= nasty_float %></sensor_key>
+            <anomaly_detection><%= choose('enabled', 'disabled', 'random') %></anomaly_detection>
+          </plugin>
+        </sensor>
+        <sensor name="gravitational_anomaly" type="gravity">
+          <plugin
+            filename="GravitySensorPlugin"
+            name="gz::sim::GravitySensorPlugin">
+            <gravity_key><%= nasty_float %></gravity_key>
+          </plugin>
+        </sensor>
+        <collision name="collision_1">
+          <geometry>
+            <cylinder>
+              <radius><%= r(-10, 10) %></radius>
+              <length><%= r(-10, 10) %></length>
+            </cylinder>
+          </geometry>
+          <plugin
+            filename="CollisionHandlerPlugin"
+            name="gz::sim::CollisionHandlerPlugin">
+            <collision_key><%= nasty_float %></collision_key>
+            <reaction_style><%= choose('bounce', 'absorb', 'deflect') %></reaction_style>
+          </plugin>
+        </collision>
+      </link>
+    </model>
+  </world>
+</sdf>

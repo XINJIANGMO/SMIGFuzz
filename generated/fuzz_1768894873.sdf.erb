@@ -1,0 +1,103 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="tile_world_poisoned">
+    <plugin
+      filename="gz-sim-user-commands-system.so"
+      name="gz::sim::systems::UserCommands">
+      <random_tag>unexpected_value</random_tag>
+      <update_rate>-1000</update_rate>
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system.so"
+      name="gz::sim::systems::SceneBroadcaster">
+      <strange_element>chaos</strange_element>
+    </plugin>
+    <gui fullscreen="1">
+      <!-- 3D scene -->
+      <plugin filename="GzScene3D" name="3D View">
+        <gz-gui>
+          <title>3D Overloaded View</title>
+          <property type="bool" key="showTitleBar">true</property>
+          <property type="string" key="state">floating</property>
+        </gz-gui>
+
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>2.0 2.0 2.0 2.0</ambient_light>
+        <background_color>0.0 0.0 0.0 0.0</background_color>
+        <camera_pose>1000 -1000 1000 3.14 0 -3.14</camera_pose>
+      </plugin>
+      
+    </gui>
+
+    <!-- The staging area with unexpected physics -->
+    <include>
+      <static>false</static>
+      <name>staging_area_unstable</name>
+      <pose>1000 1000 1000 0 0 0</pose>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Urban Starting Area</uri>
+      <gravity>0 0 0</gravity>
+      <magnetic_field>10 0 0</magnetic_field>
+    </include>
+    
+    <model name="origin">
+      <pose>0 0 0 0 0 0</pose>
+      <static>false</static>
+      <link name='body'>
+        <visual name="v1">
+          <transparency>-1.0</transparency>
+          <geometry>
+            <sphere>
+              <radius>0.1</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>-1.0 0.0 0.0 0.5</ambient>
+            <diffuse>1.0 1.0 0.0 0.5</diffuse>
+            <specular>1.0 1.0 1.0 1.0</specular>
+            <emissive>0.5 0.5 0.5 0.5</emissive>
+          </material>
+        </visual>
+        <self_collide>true</self_collide>
+        <kinematic>true</kinematic>
+      </link>
+    </model>
+
+
+    <model name="connection">
+      <pose>-1600 3940 0 0 0 0</pose>
+      <static>false</static>
+      <link name='body'>
+        <visual name="v1">
+          <transparency>1.1</transparency>
+          <geometry>
+            <cylinder>
+              <radius>0.05</radius>
+              <length>10.0</length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient>0.0 0.0 1.0 0.5</ambient>
+            <diffuse>0.0 1.0 1.0 0.5</diffuse>
+            <specular>0.0 0.0 0.0 1.0</specular>
+          </material>
+        </visual>
+        <cast_shadows>true</cast_shadows>
+        <gravity>false</gravity>
+      </link>
+    </model>
+
+  </world>
+</sdf>

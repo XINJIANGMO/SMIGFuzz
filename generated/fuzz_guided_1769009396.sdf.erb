@@ -1,0 +1,80 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="assert_trigger">
+    <static>false</static>
+    <link name="link1">
+      <collision name="collision1">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.1</ixx>
+          <iyy>0.1</iyy>
+          <izz>0.1</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="link2">
+      <collision name="collision2">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.1</ixx>
+          <iyy>0.1</iyy>
+          <izz>0.1</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <joint name="joint1" type="revolute">
+      <parent>link1</parent>
+      <child>link2</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e308</lower>
+          <upper>1e308</upper>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+  <world name="default">
+    <physics type="dart">
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    <include>
+      <uri>model://assert_trigger</uri>
+    </include>
+  </world>
+</sdf>
+```
+
+Explanation:
+- The model includes two links with basic collision geometry and inertia, ensuring they will interact under physics simulation.
+- The joint between the two links has extreme joint limits, which might cause conditions that stress the skeleton's involvement in constraint resolution.
+- Using DART physics to ensure the relevant code paths are engaged.
+- Simulating in a regularly updated world to ensure dynamic code paths are executed.
+- This configuration is designed to provoke the assertion by ensuring mBodyNodeB or mBodyNodeA might not have a valid skeleton during the constraint resolution step.

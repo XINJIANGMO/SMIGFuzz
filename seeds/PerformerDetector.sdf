@@ -1,0 +1,53 @@
+<sdf version="1.6">
+  <world name="example_world">
+    <plugin name="example_plugin" filename="libexample_plugin.so">
+      <header>
+        <seq>1</seq>
+        <stamp>
+          <sec>1623958152</sec>
+          <nsec>123456789</nsec>
+        </stamp>
+        <frame_id>world</frame_id>
+      </header>
+      <name>example_object</name>
+      <id>1234</id>
+      <position>
+        <x>0.0</x>
+        <y>0.0</y>
+        <z>0.0</z>
+      </position>
+      <orientation>
+        <x>0.0</x>
+        <y>0.0</y>
+        <z>0.0</z>
+        <w>1.0</w>
+      </orientation>
+    </plugin>
+    <model name="example_model">
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Red</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <gravity>0 0 -9.81</gravity>
+  </world>
+</sdf>

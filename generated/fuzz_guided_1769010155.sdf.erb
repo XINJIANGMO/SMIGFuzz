@@ -1,0 +1,138 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="trigger_assertion">
+    <link name="base_link">
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.1</ixx>
+          <iyy>0.1</iyy>
+          <izz>0.1</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+
+    <link name="trigger_link">
+      <joint name="invalid_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>trigger_link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e-8</lower>
+            <upper>1e-8</upper>
+          </limit>
+        </axis>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <lower>-1e-8</lower>
+            <upper>1e-8</upper>
+          </limit>
+        </axis>
+      </joint>
+      <inertial>
+        <mass>0</mass>
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+
+    <link name="additional_link">
+      <joint name="invalid_joint_2" type="revolute">
+        <parent>trigger_link</parent>
+        <child>additional_link</child>
+        <axis>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e-8</lower>
+            <upper>1e-8</upper>
+          </limit>
+        </axis>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <lower>-1e-8</lower>
+            <upper>1e-8</upper>
+          </limit>
+        </axis>
+      </joint>
+      <inertial>
+        <mass>-0.1</mass>
+        <inertia>
+          <ixx>-0.1</ixx>
+          <iyy>-0.1</iyy>
+          <izz>-0.1</izz>
+          <ixy>-0.1</ixy>
+          <ixz>-0.1</ixz>
+          <iyz>-0.1</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+
+  </model>
+</sdf>

@@ -1,0 +1,49 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Cylinder.cc:85][0m Value of <radius> is negative. Using default value of 0.5.
+[1;33mWarning [Cylinder.cc:109][0m Value of <length> is negative. Using default value of 1.
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (0,0): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (1,1): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (2,2): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:149][0m [Inertia::setMoment] Passing in an invalid moment of inertia matrix. Results might not by physically accurate or meaningful.
+[1;33mWarning [BodyNode.cpp:501][0m [BodyNode] A negative or zero mass [0] is set to BodyNode [base_link], which can cause invalid physical behavior or segfault. Consider setting positive value instead.
+[1;33mWarning [World.cpp:139][0m [World] Attempting to set negative timestep. Ignoring this request because it can lead to undefined behavior.
+gz sim -r -s --iterations 2000 generated/fuzz_1768484840.sdf: ./dart/dynamics/BodyNode.cpp:1764: virtual void dart::dynamics::BodyNode::updateBiasForce(const Eigen::Vector3d&, double): Assertion `!math::isNan(mBiasForce)' failed.
+Stack trace (most recent call last):
+#31   Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7c4808c2a1c9, in 
+#30   Object "gz sim -r -s --iterations 2000 generated/fuzz_1768484840.sdf", at 0x5eb049a13186, in 
+#29   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c48090b9192, in ruby_run_node
+#28   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c48090b4e5b, in 
+#27   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c4809257b39, in rb_vm_exec
+#26   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c48092545db, in 
+#25   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c48092500fe, in 
+#24   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c480924d8ef, in 
+#23   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7c4808aa7b13, in 
+#22   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7c48092163bb, in rb_nogvl
+#21   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7c4808aa743b, in 
+#20   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7c4808a9b0bd, in ffi_call
+#19   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7c4808a983ee, in 
+#18   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7c4808a9bb15, in 
+#17   Object "/home/momo/w_s/install/lib/libgz-sim9-gz.so.9.5.0", at 0x7c4805179a03, in runServer
+#16   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7c480182d337, in gz::sim::v9::Server::Run(bool, unsigned long, bool)
+#15   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7c480189a728, in 
+#14   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7c48018d4d3b, in gz::sim::v9::SimulationRunner::Run(unsigned long)
+#13   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7c48018d5d3d, in gz::sim::v9::SimulationRunner::Step(gz::sim::v9::UpdateInfo const&)
+#12   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7c48018d21fe, in gz::sim::v9::SimulationRunner::UpdateSystems()
+#11   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7c47eb74d907, in 
+#10   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7c47eb76cab1, in 
+#9    Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7c47eb83377c, in 
+#8    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x7c47da26084d, in 
+#7    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7c47d95a9646, in dart::simulation::World::step(bool)
+#6    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7c47d950a66d, in dart::dynamics::Skeleton::computeForwardDynamics()
+#5    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7c47d93ffb1c, in dart::dynamics::BodyNode::updateBiasForce(Eigen::Matrix<double, 3, 1, 0, 3, 1> const&, double)
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7c4808c3b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7c4808c2881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7c4808c288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7c4808c4527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7c4808c9eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 2664015 1000)
+Aborted (core dumped)

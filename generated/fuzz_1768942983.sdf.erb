@@ -1,0 +1,107 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <physics name="chaotic" type="harmonic">
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <magnetic_field>1e-5 1e-5 1e-5</magnetic_field>
+    </physics>
+
+    <plugin
+      filename="gz-sim-initializer-system"
+      name="gz::sim::systems::Initializer">
+    </plugin>
+    <plugin
+      filename="gz-sim-thermal-sensor-system"
+      name="gz::sim::systems::ThermalSensor">
+      <random_seed><%= r(0, 1000).to_i %></random_seed>
+    </plugin>
+
+    <model name="ground_plane">
+      <static><%= choose(false, true) %></static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius><%= r(0.1, 50.0) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <heightmap>
+              <size>100 100</size>
+            </heightmap>
+          </geometry>
+          <material>
+            <color><%= choose("1 0 0 1", "0 1 0 1", "0 0 1 1") %></color>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="experimental_vehicle">
+      <pose>0 0 <%= r(-10, 10) %> 0 0 0</pose>
+      <link name="main_link">
+        <pose>0.0 0.0 0.0 0 0 0</pose>
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz>0</iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <visual name="main_visual">
+          <pose>0.0 0.0 0.0 0 0 0</pose>
+          <geometry>
+            <cylinder>
+              <radius><%= r(0.1, 1.0) %></radius>
+              <length><%= r(0.1, 5.0) %></length>
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="flexible_joint" type="ball">
+        <pose>0 0 0 0 0 0</pose>
+        <parent>main_link</parent>
+        <child>ground_plane::link</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <damping><%= r(0, 1) %></damping>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-plasma-thruster-system"
+        name="gz::sim::systems::PlasmaThruster">
+        <thruster_power><%= nasty_float %></thruster_power>
+        <fuel_efficiency><%= r(0.1, 2.0) %></fuel_efficiency>
+      </plugin>
+    </model>
+  </world>
+</sdf>

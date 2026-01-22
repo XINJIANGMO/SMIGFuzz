@@ -1,0 +1,103 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -0.0, -1.0, 1.0e-320, 1.0e308, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="urban_circuit_04">
+    <physics name="1ms" type="ode">
+      <max_step_size><%= nasty_float %></max_step_size> <!-- Inject unstable numeric value -->
+      <real_time_factor><%= nasty_float %></real_time_factor> <!-- Inject unstable numeric value -->
+    </physics>
+
+    <scene>
+      <ambient>0.1 <%= nasty_float %> 0.1 NaN</ambient> <!-- Inject NaN to test parser robustness -->
+      <background><%= nasty_float %> Inf 0 1.0</background> <!-- Inject Inf to test parser robustness -->
+      <grid>false</grid>
+    </scene>
+
+    <atmosphere type="adiabatic">
+       <temperature><%= nasty_float %></temperature> <!-- Inject unstable temperature value -->
+       <temperature_gradient><%= nasty_float %></temperature_gradient> <!-- Inject unstable gradient -->
+    </atmosphere>
+
+    <include>
+      <static>true</static>
+      <name>staging_area</name>
+      <pose>0 0 0 0 0 0</pose>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Urban Starting Area</uri>
+    </include>
+
+    <include>
+      <static>false</static>
+      <name>tile_extreme_mass</name>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Urban Large Room Split Lights</uri>
+      <pose>-96.050000 -16.000000 0.920000 0 0 3.141593</pose>
+      <link name="link">
+        <inertial>
+          <mass><%= nasty_float %></mass> <!-- Inject unstable mass value -->
+          <inertia>
+            <ixx><%= nasty_float %></ixx> <!-- Inject unstable inertia value -->
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+      </link>
+    </include>
+
+    <include>
+      <name>tile_oversize</name>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Urban Service Room Centered Lights</uri>
+      <pose>-96.050000 -16.000000 0.920000 0 0 0.000000</pose>
+      <geometry>
+        <box>
+          <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size> <!-- Inject extremely large or unstable size -->
+        </box>
+      </geometry>
+    </include>
+
+    <include>
+      <name>tile_nan_size</name>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Urban Service Room Straight Lights</uri>
+      <pose>-56.050000 -16.000000 0.920000 0 0 1.570796</pose>
+      <geometry>
+        <box>
+          <size>NaN NaN NaN</size> <!-- Size with NaN values -->
+        </box>
+      </geometry>
+    </include>
+
+    <plugin name="gz::sim::systems::WindEffects" filename="gz-sim-wind-effects-system.so">
+      <horizontal>
+        <magnitude>
+          <time_for_rise><%= nasty_float %></time_for_rise> <!-- Inject unstable time for rise -->
+          <sin>
+            <amplitude_percent><%= nasty_float %></amplitude_percent> <!-- Inject extremely large or unstable amplitude -->
+            <period><%= nasty_float %></period> <!-- Inject unstable period -->
+          </sin>
+        </magnitude>
+      </horizontal>
+    </plugin>
+
+  </world>
+</sdf>

@@ -1,0 +1,202 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="non_rendering_sensors">
+    <physics name="fast" type="ignored">
+      <real_time_factor>10000</real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="model">
+      <link name="link">
+        <pose>0 0 3 0 0 0</pose>
+        <sensor name="altimeter_sensor" type="altimeter">
+          <altimeter>
+            <vertical_position>
+              <noise type="gaussian">
+                <mean>-9999</mean>
+                <stddev>-999</stddev>
+              </noise>
+            </vertical_position>
+            <vertical_velocity>
+              <noise type="gaussian">
+                <mean>9999</mean>
+                <stddev>9999</stddev>
+              </noise>
+            </vertical_velocity>
+          </altimeter>
+        </sensor>
+
+        <sensor name="contact_sensor" type="contact">
+          <pose relative_to="__model__">999 999 999 0 0 0</pose>
+          <enable_metrics>true</enable_metrics>
+          <contact>
+            <collision>nonexistent_collision</collision>
+          </contact>
+        </sensor>
+
+        <sensor name="force_torque_sensor" type="force_torque">
+          <pose>10 11 12 0 0 0</pose>
+          <force_torque>
+            <frame>world</frame>
+            <measure_direction>child_to_parent</measure_direction>
+            <force>
+              <x>
+                <noise type="gaussian_quantized">
+                  <mean>99999</mean>
+                  <stddev>0.0000001</stddev>
+                </noise>
+              </x>
+            </force>
+            <torque>
+              <y>
+                <noise type="gaussian">
+                  <mean>-99999</mean>
+                  <stddev>99999</stddev>
+                </noise>
+              </y>
+            </torque>
+          </force_torque>
+        </sensor>
+
+        <sensor name="imu_sensor" type="imu">
+          <pose>4 5 6 0 0 0</pose>
+          <imu>
+            <linear_acceleration>
+              <x>
+                <noise type="gaussian">
+                  <mean>9999</mean>
+                  <stddev>0.1</stddev>
+                  <dynamic_bias_stddev>-0.2</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>-1</dynamic_bias_correlation_time>
+                </noise>
+              </x>
+              <y>
+                <noise type="gaussian">
+                  <mean>-1</mean>
+                  <stddev>999</stddev>
+                  <dynamic_bias_stddev>-999</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>999</dynamic_bias_correlation_time>
+                </noise>
+              </y>
+              <z>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0</stddev>
+                  <dynamic_bias_stddev>0</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>0</dynamic_bias_correlation_time>
+                </noise>
+              </z>
+            </linear_acceleration>
+            <angular_velocity>
+              <x>
+                <noise type="gaussian">
+                  <mean>0</mean>
+                  <stddev>0</stddev>
+                  <dynamic_bias_stddev>0</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>0</dynamic_bias_correlation_time>
+                </noise>
+              </x>
+              <y>
+                <noise type="gaussian">
+                  <mean>9999</mean>
+                  <stddev>9999</stddev>
+                  <dynamic_bias_stddev>9999</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>9999</dynamic_bias_correlation_time>
+                </noise>
+              </y>
+              <z>
+                <noise type="gaussian">
+                  <mean>-9999</mean>
+                  <stddev>-9999</stddev>
+                  <dynamic_bias_stddev>-9999</dynamic_bias_stddev>
+                  <dynamic_bias_correlation_time>-9999</dynamic_bias_correlation_time>
+                </noise>
+              </z>
+            </angular_velocity>
+            <orientation_reference_frame>
+              <localization>XYZ</localization>
+              <custom_rpy parent_frame="nonexistent_frame">999 999 999</custom_rpy>
+              <grav_dir_x parent_frame="also_nonexistent">999 0 999</grav_dir_x>
+            </orientation_reference_frame>
+            <enable_orientation>true</enable_orientation>
+          </imu>
+        </sensor>
+
+        <sensor name="logical_camera_sensor" type="logical_camera">
+          <pose>7 8 9 0 0 0</pose>
+          <logical_camera>
+            <near>9999</near>
+            <far>-9999</far>
+            <aspect_ratio>-1.33</aspect_ratio>
+            <horizontal_fov>99.9999</horizontal_fov>
+          </logical_camera>
+        </sensor>
+
+        <sensor name="magnetometer_sensor" type="magnetometer">
+          <pose>10 11 12 0 0 0</pose>
+          <magnetometer>
+            <x>
+              <noise type="gaussian">
+                <mean>-9999</mean>
+                <stddev>-9999</stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>99999</mean>
+                <stddev>99999</stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0</stddev>
+              </noise>
+            </z>
+          </magnetometer>
+        </sensor>
+
+        <sensor name="air_pressure_sensor" type="air_pressure">
+          <pose>10 20 30 0 0 0</pose>
+          <air_pressure>
+            <reference_altitude>-9999</reference_altitude>
+            <pressure>
+              <noise type="gaussian">
+                <mean>9999</mean>
+                <stddev>-9999</stddev>
+              </noise>
+            </pressure>
+          </air_pressure>
+        </sensor>
+
+        <sensor name="gps_sensor" type="gps">
+          <pose>999 999 999 0 0 0</pose>
+          <gps>
+            <position_sensing>WRONG_MODE</position_sensing>
+            <velocity_sensing>
+              <noise type="gaussian">
+                <mean>99999</mean>
+                <stddev>-9999</stddev>
+              </noise>
+            </velocity_sensing>
+          </gps>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

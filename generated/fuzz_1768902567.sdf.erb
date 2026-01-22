@@ -1,0 +1,98 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="actors_chaos">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-thermal-sensor-system"
+      name="gz::sim::systems::ThermalSensor">
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows><%= choose("true", "false") %></cast_shadows>
+      <pose><%= nasty_float %> <%= nasty_float %> 10 0 0 0</pose>
+      <diffuse><%= r(0,1) %> <%= r(0,1) %> <%= r(0,1) %> 1</diffuse>
+      <specular><%= r(0,1) %> <%= r(0,1) %> <%= r(0,1) %> 1</specular>
+      <attenuation>
+        <range><%= r(0.001,100000) %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= choose("NaN", "Inf", "-Inf") %></quadratic>
+      </attenuation>
+      <direction><%= r(-1,1) %> <%= r(-1,1) %> -0.9</direction>
+    </light>
+
+    <model name="floating_platform">
+      <static><%= choose("true", "false") %></static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size> <!-- Nonsense size values -->
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r(0,1) %> <%= r(0,1) %> <%= r(0,1) %> 1</ambient>
+            <diffuse><%= r(0,1) %> <%= r(0,1) %> <%= r(0,1) %> 1</diffuse>
+            <specular><%= r(0,1) %> <%= r(0,1) %> <%= r(0,1) %> 1</specular>
+          </material>
+        </visual>
+        <self_collide><%= choose("true", "false") %></self_collide>
+        <kinematic><%= choose("true", "false") %></kinematic>
+      </link>
+    </model>
+
+    <include>
+      <pose><%= nasty_float %> <%= nasty_float %> 0 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/Mingfei/models/strange_actor</uri>
+      <plugin filename="SpookyActor"
+              name="spooky_actor::SpookyActor">
+
+        <origin>
+          <time><%= nasty_float %></time>
+          <pose><%= choose("Inf", "-Inf") %> <%= choose("Inf", "-Inf") %> 0 0 0 0</pose>
+        </origin>
+
+        <trajectory_pose>
+          <time><%= nasty_float %></time>
+          <pose><%= nasty_float %> <%= nasty_float %> 1 0 0 0</pose>
+        </trajectory_pose>
+      </plugin>
+    </include>
+    <wind>
+      <linear_velocity><%= r(-1000, 1000) %> <%= r(-1000, 1000) %> <%= r(-1000, 1000) %></linear_velocity>
+    </wind>
+  </world>
+</sdf>

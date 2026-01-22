@@ -1,0 +1,159 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min = -1000.0, max = 1000.0); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<!--
+  Poisoned SDF by violating physics constraints.
+-->
+<sdf version="1.7">
+  <world name="projector">
+    <physics name="1ms" type="ignored">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= choose(0.0, -1.0, 1e308) %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <scene>
+      <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+      <background><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></background>
+      <grid>true</grid>
+    </scene>
+
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title>3D View</title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient_light>
+        <background_color><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></background_color>
+        <camera_pose><%= r %> <%= r %> <%= r %> <%= r %> <%= r %> <%= r %></camera_pose>
+      </plugin>
+    </gui>
+
+    <light type="directional" name="sun">
+      <cast_shadows><%= choose("true", "false") %></cast_shadows>
+      <pose><%= r %> <%= r %> <%= r %> <%= r %> <%= r %> <%= r %></pose>
+      <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></diffuse>
+      <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= r %> <%= r %> <%= r %></direction>
+    </light>
+
+    <model name="ground_plane">
+      <static><%= choose("true", "false") %></static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal><%= r %> <%= r %> <%= r %></normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal><%= r %> <%= r %> <%= r %></normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <pose><%= r %> <%= r %> <%= r %> <%= r %> <%= r %> <%= r %></pose>
+      <uri>
+      https://fuel.gazebosim.org/1.0/OpenRobotics/models/Camera with Projector
+      </uri>
+    </include>
+
+    <model name="box">
+      <pose><%= r %> <%= r %> <%= r %> <%= r %> <%= r %> <%= r %></pose>
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -1,0 +1,38 @@
+Reason: Exit Code 134
+
+gz sim -r -s --iterations 100 generated/fuzz_1768940837.sdf: ./dart/dynamics/BodyNode.cpp:1764: virtual void dart::dynamics::BodyNode::updateBiasForce(const Eigen::Vector3d&, double): Assertion `!math::isNan(mBiasForce)' failed.
+Stack trace (most recent call last):
+#31   Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7159d342a1c9, in 
+#30   Object "gz sim -r -s --iterations 100 generated/fuzz_1768940837.sdf", at 0x5c9698bc0186, in 
+#29   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d38b9192, in ruby_run_node
+#28   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d38b4e5b, in 
+#27   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d3a57b39, in rb_vm_exec
+#26   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d3a545db, in 
+#25   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d3a500fe, in 
+#24   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d3a4d8ef, in 
+#23   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7159d3627b13, in 
+#22   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7159d3a163bb, in rb_nogvl
+#21   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7159d362743b, in 
+#20   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7159d361b0bd, in ffi_call
+#19   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7159d36183ee, in 
+#18   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7159d361bb15, in 
+#17   Object "/home/momo/w_s/install/lib/libgz-sim9-gz.so.9.5.0", at 0x7159d188ba03, in runServer
+#16   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7159cbe2d337, in gz::sim::v9::Server::Run(bool, unsigned long, bool)
+#15   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7159cbe9a728, in 
+#14   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7159cbed4d3b, in gz::sim::v9::SimulationRunner::Run(unsigned long)
+#13   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7159cbed5d3d, in gz::sim::v9::SimulationRunner::Step(gz::sim::v9::UpdateInfo const&)
+#12   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7159cbed21fe, in gz::sim::v9::SimulationRunner::UpdateSystems()
+#11   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7159b634d907, in 
+#10   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7159b636cab1, in 
+#9    Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7159b643377c, in 
+#8    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x7159a7a6084d, in 
+#7    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7159acda9646, in dart::simulation::World::step(bool)
+#6    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7159acd0a66d, in dart::dynamics::Skeleton::computeForwardDynamics()
+#5    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7159acbffb1c, in dart::dynamics::BodyNode::updateBiasForce(Eigen::Matrix<double, 3, 1, 0, 3, 1> const&, double)
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7159d343b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7159d342881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7159d34288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7159d344527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7159d349eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 1066120 1000)
+Aborted (core dumped)

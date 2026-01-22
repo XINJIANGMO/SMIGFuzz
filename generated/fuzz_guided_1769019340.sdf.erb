@@ -1,0 +1,101 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the specific assertion failure in the DART code, we need to disrupt the integrity of the name management system. This can potentially be done by creating inconsistencies in object naming, such as using NaN or duplicate names that might corrupt the `mReverseMap` and `mMap` structures, which are responsible for keeping track of unique object names.
+
+Here's the modified ERB template:
+
+```xml
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <scene>
+      <ambient>1.0 1.0 1.0</ambient>
+      <background>0.3 0.3 0.3</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <physics name="chaotic_physics" type="ode">
+      <max_step_size>1.0e9</max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <magnetic_field>1e3 0 0</magnetic_field>
+    </physics>
+
+    <plugin filename="gz-sim-simulated-sensor-system" name="gz::sim::systems::SimulatedSensor">
+      <update_rate>1.0e9</update_rate>
+      <sensor_noise><%= nasty_float %></sensor_noise>
+    </plugin>
+    <plugin filename="gz-sim-artificer-system" name="gz::sim::systems::Artificer">
+      <magic_force_field>-9999.9</magic_force_field>
+    </plugin>
+
+    <light type="directional" name="chaotic_sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 0 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>Inf Inf Inf 1</specular>
+      <attenuation>
+        <range>Infinity</range>
+        <constant>-1.0</constant>
+        <linear>1.0e9</linear>
+        <quadratic>1.0e-9</quadratic>
+      </attenuation>
+      <direction>1 0 0</direction>
+    </light>
+
+    <include>
+      <pose>NaN NaN NaN NaN NaN NaN</pose>
+      <uri>https://fuel.gazebosim.org/1.0/mabelzhang/models/Turquoise turbidity generator</uri>
+      <plugin filename="gz-sim-invisibility-cloak-system" name="gz::sim::systems::InvisibilityCloak">
+        <cloaking_factor>1.0e9</cloaking_factor>
+      </plugin>
+    </include>
+
+    <include>
+      <pose>10 -10 5 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/accurrent/models/MBARI Tethys LRAUV</uri>
+      <plugin filename="gz-sim-comms-endpoint-system" name="gz::sim::systems::CommsEndpoint">
+        <address>NaN</address>
+        <topic>NaN</topic>
+      </plugin>
+      <plugin filename="gz-sim-joint-clamp-system" name="gz::sim::systems::JointClamp">
+        <joint_name>NaN</joint_name>
+        <clamp_force>1.0e9</clamp_force>
+      </plugin>
+      <plugin filename="gz-sim-levitation-system" name="gz::sim::systems::Levitation">
+        <levitation_power>-9999.9</levitation_power>
+        <field_intensity><%= nasty_float %></field_intensity>
+      </plugin>
+    </include>
+
+  </world>
+</sdf>
+```
+
+### Key Modifications:
+- **Extreme Parameter Values**: Using `NaN` and `Infinity` in various parameters to potentially corrupt the naming system or trigger other validations.
+- **Inconsistencies**: Using `NaN` in positions related to names and addresses where strings are expected, which might disrupt map consistency.
+- **Simplification**: Removed redundant options and set known extreme values directly to minimize the chance of randomness not triggering the assertion.
+
+These changes are targeted at causing inconsistencies in object management within the physics engine, potentially violating the assertion regarding the equality of map sizes.

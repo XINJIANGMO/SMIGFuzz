@@ -1,0 +1,91 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="lights">
+    <physics name="1ms" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    
+    <model name='faulty_planar_joint_model'>
+      <static>false</static>
+      <pose>0 0 0 0 0.0 0</pose>
+      <link name='link'>
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.01</ixx>
+            <iyy>0.01</iyy>
+            <izz>0.01</izz>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyz>0.0</iyz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <joint name='planar_joint' type='planar'>
+        <parent>world</parent>
+        <child>link</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit>
+            <lower>-1e308</lower>
+            <upper>1e308</upper>
+          </limit>
+        </axis>
+        <axis2>
+          <xyz>0 1 0</xyz>
+          <limit>
+            <lower>-1e308</lower>
+            <upper>1e308</upper>
+          </limit>
+        </axis2>
+        <axis3>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e308</lower>
+            <upper>1e308</upper>
+          </limit>
+        </axis3>
+      </joint>
+    </model>
+  </world>
+</sdf>
+```
+
+### Explanation:
+- **Planar Joint Definition**: This ERB script defines a model "faulty_planar_joint_model" with a planar joint, which is where the target assertion is focusing.
+- **Extreme Values for Limits**: I've set the joint's axis limits to extreme values (-1e308 to 1e308), which could lead to invalid transformations.
+- **Purpose**: The extreme limits can potentially cause the `math::verifyTransform(mT)` assertion to fail in the context of the `updateRelativeTransform` function due to nonsensical or computationally infeasible transformations when calculated.
+- **Structure Preservation**: The basic structure and visual elements from the original seed are maintained, focusing the change on the joint parameters to effectively break the targeted assertion.

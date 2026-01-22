@@ -1,0 +1,116 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version='1.0'?>
+<sdf version='1.6'>
+  <model name='lar_poisoned'>
+    <include>
+      <uri>model://lar_walls</uri>
+      <name>walls</name>
+    </include>
+
+    <include>
+      <uri>model://lar_table_great</uri>
+      <name>great_table_chaos</name>
+      <pose>-4.406 -3.35 0 0 0 0</pose>
+      <plugin name='random_trickster' filename='libgazebo_random_trickster.so'>
+        <randomness_level>1e308</randomness_level>
+      </plugin>
+    </include>
+
+    <include>
+      <uri>model://lar_shelf</uri>
+      <name>shelf_overloaded</name>
+      <pose>2.5 -4.35 0 0 0 1.57068</pose>
+      <sensor type='gpu_ray' name='confusing_ray'>
+        <always_on>true</always_on>
+        <update_rate>1000</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>1000000</samples>
+              <resolution>1</resolution>
+              <min_angle>-6.2831852</min_angle>
+              <max_angle>6.2831852</max_angle>
+            </horizontal>
+          </scan>
+        </ray>
+      </sensor>
+    </include>
+
+    <include>
+      <uri>model://lar_table_pc</uri>
+      <name>pc_table_negative_mass</name>
+      <pose>-4.30 0.68 0 0 0 0</pose>
+      <link name='link'>
+        <inertial>
+          <mass>-100.0</mass>
+        </inertial>
+      </link>
+    </include>
+
+    <include>
+      <uri>model://lar_chair</uri>
+      <name>chair_bizarre</name>
+      <pose>3.98053 1.58 0 0 -0 1.5708</pose>
+      <collision name='collision'>
+        <geometry>
+          <box>
+            <size>0 0 0</size>
+          </box>
+        </geometry>
+      </collision>
+    </include>
+
+    <include>
+      <uri>model://lar_floor</uri>
+      <name>floor_inverted_gravity</name>
+      <pose>0 -1.250 0 0 -0 0</pose>
+      <plugin name='gravity_inverter' filename='libgazebo_gravity_inverter.so'>
+        <inverted>true</inverted>
+      </plugin>
+    </include>
+
+    <include>
+      <uri>model://lar_wardrobe</uri>
+      <name>wardrobe_chaotic</name>
+      <pose>4.6 -1.9 0 0 0 3.14143</pose>
+      <plugin name='chaos_maker' filename='libgazebo_chaos_maker.so'>
+        <chaos_level>unbounded</chaos_level>
+      </plugin>
+    </include>
+
+    <link name='link_with_weird_joint'>
+      <collision name='collision'>
+        <geometry>
+          <sphere>
+            <radius>1e-40</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <joint name='joint' type='revolute'>
+        <parent>world</parent>
+        <child>link_with_weird_joint</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-3.14159e+30</lower>
+            <upper>3.14159e+30</upper>
+          </limit>
+        </axis>
+      </joint>
+    </link>
+
+    <static>0</static>
+    <allow_auto_disable>false</allow_auto_disable>
+  </model>
+</sdf>

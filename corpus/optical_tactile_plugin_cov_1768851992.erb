@@ -1,0 +1,110 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="optical_tactile_plugin">
+    <physics name="fast" type="ignored">
+      <real_time_factor>0</real_time_factor>
+      <max_step_size>1e+308</max_step_size>
+      <gravity>0 0 -1e+308</gravity>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-contact-system"
+      name="gz::sim::systems::Contact">
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+    </plugin>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1e+308 0</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="tactile_sensor">
+      <pose>0 0 0.0030 0 1.57 -1.57</pose>
+      <link name="contact_surface">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0 0 -1e+308</size>
+            </box>
+          </geometry>
+        </collision>
+        <sensor name="depth_camera" type="depth_camera">
+          <update_rate>0</update_rate>
+          <topic>depth_camera</topic>
+          <pose relative_to="contact_surface">-1e+308 0 0 0 0 0</pose>
+          <camera>
+            <image>
+              <width>640</width>
+              <height>480</height>
+              <format>R_FLOAT32</format>
+            </image>
+            <clip>
+              <near>0.0</near>
+              <far>NaN</far>
+            </clip>
+          </camera>
+        </sensor>
+        <sensor name="contact_sensor" type="contact">
+          <contact>
+            <collision>collision</collision>
+          </contact>
+        </sensor>
+      </link>
+      <static>false</static>
+      <plugin
+        filename="gz-sim-opticaltactileplugin-system"
+        name="gz::sim::systems::OpticalTactilePlugin">
+        <enabled>false</enabled>
+        <namespace>optical_tactile_sensor</namespace>
+        <visualize_sensor>false</visualize_sensor>
+        <visualize_contacts>false</visualize_contacts>
+        <visualize_forces>false</visualize_forces>
+        <visualization_resolution>-1</visualization_resolution>
+        <force_length>NaN</force_length>
+        <extended_sensing>1e-308</extended_sensing>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

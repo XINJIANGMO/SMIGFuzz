@@ -1,0 +1,36 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0"?>
+<sdf version="1.5">
+  <model name="trigger_assertion_failure">
+    <link name="soft_body_link">
+      <collision name="poisoned_collision">
+        <geometry>
+          <!-- Attempt to initialize a soft collision shape element -->
+          <soft_mesh>
+            <file>mesh_file.dae</file> <!-- Using a mesh to potentially set mSoftCollShape before its assertion -->
+          </soft_mesh>
+        </geometry>
+      </collision>
+      <visual name="poisoned_visual">
+        <geometry>
+          <!-- Attempt to initialize a soft visual shape element -->
+          <soft_mesh>
+            <file>mesh_file.dae</file> <!-- Using a mesh to potentially set mSoftVisualShape before its assertion -->
+          </soft_mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

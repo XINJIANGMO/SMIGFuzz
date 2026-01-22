@@ -1,0 +1,76 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To target the specific assertion `DART_ASSERT(mReverseMap.size() == mMap.size());`, we need to create a scenario where the maps have mismatching sizes. This usually could be related to adding or manipulating objects incorrectly. One way to do this is by playing with the names of the objects being added, ensuring that they somehow cause divergence in the map sizes.
+
+Let's mutate the seed to introduce mismatched object names:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <physics name="fast" type="ignored">
+      <real_time_factor>0</real_time_factor>
+    </physics>
+
+    <!-- Introducing objects with potentially conflicting names -->
+    <model name="Model_A">
+      <link name="Link_A">
+        <collision name="Collision_A">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="Model_B">
+      <link name="Link_B">
+        <collision name="Collision_B_same_as_A">
+          <geometry>
+            <sphere>
+              <radius>0.5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <model name="Model_C">
+      <link name="Link_C">
+        <collision name="Collision_C">
+          <geometry>
+            <cylinder>
+              <radius>0.2</radius>
+              <length>1</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/ground plane/1</uri>
+    </include>
+  </world>
+</sdf>
+```
+
+### Explanation of the Mutation:
+
+- **Model Names & Collision Names**: The model and collision names have been altered to potentially cause a mismatch between the object maps. Specifically, `Collision_B_same_as_A` is designed to potentially interfere and cause naming conflicts, which could lead to an assertion failure in the name manager.
+- **Retain Valid XML**: The XML structure remains valid, ensuring the simulator can parse it without errors.
+
+This mutation aims to create conditions where internal management of names could lead to mismatches in map sizes, thus violating the assertion.

@@ -1,0 +1,133 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+
+<sdf version='1.6'>
+  <world name='default'>
+    <light name='sun' type='directional'>
+      <cast_shadows>-1</cast_shadows> <!-- Negative value for shadows -->
+      <pose frame=''>0 0 10 0 -0 0</pose>
+      <diffuse>1.1 1.1 1.1 1.5</diffuse> <!-- Out of standard range values for color -->
+      <specular>NaN NaN NaN NaN</specular> <!-- NaN values -->
+      <attenuation>
+        <range>Inf</range> <!-- Infinite range -->
+        <constant>1e308</constant> <!-- Extremely large constant -->
+        <linear>-1e-5</linear> <!-- Negative linear attenuation -->
+        <quadratic>1e-320</quadratic> <!-- Extremely small quadratic -->
+      </attenuation>
+      <direction>Inf -Inf NaN</direction> <!-- Impossible direction values -->
+    </light>
+
+    <model name='ground_plane'>
+      <static>1</static>
+      <link name='link'>
+        <collision name='collision'>
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Zero vector for normal -->
+              <size>Inf Inf</size> <!-- Infinite size -->
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>-100</mu> <!-- Negative friction coefficient -->
+                <mu2>NaN</mu2> <!-- NaN friction coefficient -->
+              </ode>
+            </friction>
+            <bounce/>
+            <contact>
+              <ode/>
+            </contact>
+          </surface>
+          <max_contacts>-10</max_contacts> <!-- Negative max contacts -->
+        </collision>
+        <visual name='visual'>
+          <cast_shadows>NaN</cast_shadows> <!-- NaN shadows -->
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal> <!-- NaN normal values -->
+              <size>-100 -100</size> <!-- Negative size -->
+            </plane>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/sim.material</uri>
+              <name>invalid_material</name> <!-- Invalid material name -->
+            </script>
+          </material>
+        </visual>
+        <self_collide>-1</self_collide> <!-- Negative self collide -->
+        <kinematic>NaN</kinematic> <!-- NaN kinematic -->
+        <gravity>Inf</gravity> <!-- Infinite gravity -->
+      </link>
+    </model>
+
+    <gravity>NaN NaN NaN</gravity> <!-- NaN gravity vector -->
+    <magnetic_field>Inf -Inf NaN</magnetic_field> <!-- Impossible magnetic field -->
+    <atmosphere type='invalid_type'/> <!-- Invalid atmosphere type -->
+
+    <physics name='invalid_physics' default='0' type='ode'>
+      <max_step_size>Inf</max_step_size> <!-- Infinite step size -->
+      <real_time_factor>-1</real_time_factor> <!-- Negative real time factor -->
+      <real_time_update_rate>NaN</real_time_update_rate> <!-- NaN update rate -->
+    </physics>
+
+    <scene>
+      <ambient>-0.1 -0.1 -0.1 1</ambient> <!-- Negative ambient light -->
+      <background>Inf Inf Inf Inf</background> <!-- Infinite background values -->
+      <shadows>NaN</shadows> <!-- NaN shadows -->
+    </scene>
+
+    <spherical_coordinates>
+      <surface_model>INVALID</surface_model> <!-- Invalid surface model -->
+      <latitude_deg>Inf</latitude_deg> <!-- Impossible latitude -->
+      <longitude_deg>-Inf</longitude_deg> <!-- Impossible longitude -->
+      <elevation>NaN</elevation> <!-- NaN elevation -->
+      <heading_deg>NaN</heading_deg> <!-- NaN heading -->
+    </spherical_coordinates>
+
+    <model name='lar_floor'>
+      <include>
+        <uri>invalid_uri</uri> <!-- Invalid URI -->
+        <name>NaN</name> <!-- NaN name -->
+        <static>-1</static> <!-- Negative static -->
+      </include>
+    </model>
+
+    <!-- Injected impossible SDF model -->
+    <model name='impossible_model'>
+      <link name='link'>
+        <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- NaN values -->
+        <velocity>Inf -Inf NaN NaN NaN NaN</velocity> <!-- Impossible velocity -->
+        <acceleration>NaN NaN NaN NaN NaN NaN</acceleration> <!-- NaN acceleration -->
+        <wrench>Inf Inf Inf Inf Inf Inf</wrench> <!-- Impossible wrench values -->
+      </link>
+    </model>
+
+    <gui fullscreen='NaN'>
+      <camera name='user_camera'>
+        <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- NaN pose -->
+        <view_controller>invalid_controller</view_controller> <!-- Invalid controller -->
+        <projection_type>invalid_projection</projection_type> <!-- Invalid projection -->
+      </camera>
+    </gui>
+
+    <state world_name='default'>
+      <sim_time>-Inf -Inf</sim_time> <!-- Impossible simulation time -->
+      <real_time>NaN NaN</real_time> <!-- NaN real time -->
+      <wall_time>0 -0</wall_time> <!-- Negative wall time -->
+      <iterations>NaN</iterations> <!-- NaN iterations -->
+    </state>
+  </world>
+</sdf>

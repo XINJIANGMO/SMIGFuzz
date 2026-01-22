@@ -1,0 +1,54 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="trigger_contact_assertion">
+    <link name="link1">
+      <collision name="collision1">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <link name="link2">
+      <collision name="collision2">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="joint1" type="revolute">
+      <parent>link1</parent>
+      <child>link2</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e10</lower>
+          <upper>1e10</upper>
+        </limit>
+        <dynamics>
+          <damping>-1e10</damping>
+        </dynamics>
+      </axis>
+    </joint>
+    <plugin name="contact_plugin" filename="libcontact_plugin.so">
+      <provide_contact_force_feed_back>true</provide_contact_force_feed_back>
+      <contact_index>-1</contact_index> <!-- Invalid Index to trigger the assertion -->
+    </plugin>
+  </model>
+</sdf>

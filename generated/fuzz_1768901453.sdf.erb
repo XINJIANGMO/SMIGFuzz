@@ -1,0 +1,110 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <real_time_factor>100</real_time_factor>
+      <max_step_size>0.001</max_step_size>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-log-system"
+      name="gz::sim::systems::LogRecord">
+      <record_resources>0</record_resources>
+      <compress>-1</compress>
+      <period>0.0001</period>
+    </plugin>
+
+    <scene>
+      <ambient>1 0 0 1</ambient>
+      <background>0 0 0 1</background>
+      <grid>true</grid>
+      <origin_visual>true</origin_visual>
+    </scene>
+
+    <light type="point" name="chaos_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>10 10 10 0 0 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0 0 0 1</specular>
+      <attenuation>
+        <range>0.01</range>
+        <constant>0</constant>
+        <linear>1</linear>
+        <quadratic>10</quadratic>
+      </attenuation>
+      <direction>0 0 1</direction>
+    </light>
+
+    <include>
+      <static>false</static>
+      <name>random_inclusion</name>
+      <pose>10 10 10 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/RandomObject</uri>
+    </include>
+
+    <model name="floating_island">
+      <static>false</static>
+      <pose>0 0 10 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>-10</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius>5</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>5</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>0 1 0 1</ambient>
+            <diffuse>0 1 0 1</diffuse>
+            <specular>0 1 0 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="hyperactive_robot">
+      <static>false</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <sensor type="gps" name="gps_sensor">
+          <always_on>true</always_on>
+          <update_rate>10000</update_rate>
+          <plugin name="gps_plugin" filename="libGPSPlugin.so"/>
+        </sensor>
+        <sensor type="camera" name="camera_sensor">
+          <always_on>true</always_on>
+          <update_rate>10000</update_rate>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

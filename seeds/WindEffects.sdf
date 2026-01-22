@@ -1,0 +1,47 @@
+<sdf version="1.6">
+  <model name="simple_model_with_wind">
+    <static>false</static>
+    <link name="base_link">
+      <inertial>
+        <mass>1.0</mass>
+        <inertia>
+          <ixx>0.1</ixx>
+          <iyy>0.1</iyy>
+          <izz>0.1</izz>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyz>0.0</iyz>
+        </inertia>
+      </inertial>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <plugin name="wind_plugin" filename="libWindPlugin.so">
+      <header>
+        <stamp>
+          <sec>0</sec>
+          <nsec>0</nsec>
+        </stamp>
+        <frame_id>world</frame_id>
+      </header>
+      <linear_velocity>
+        <x>2.0</x>
+        <y>0.0</y>
+        <z>0.0</z>
+      </linear_velocity>
+      <enable_wind>true</enable_wind>
+    </plugin>
+  </model>
+</sdf>

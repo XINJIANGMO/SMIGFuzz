@@ -1,0 +1,45 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+
+ODE INTERNAL ERROR 1: assertion "aabbBound >= dMinIntExact && aabbBound < dMaxIntExact" failed in collide() [collision_space.cpp:460]
+Stack trace (most recent call last):
+#31   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f7eb9192, in ruby_run_node
+#30   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f7eb4e5b, in 
+#29   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f8057b39, in rb_vm_exec
+#28   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f80545db, in 
+#27   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f80500fe, in 
+#26   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f804d8ef, in 
+#25   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7574f78a7b13, in 
+#24   Object "/lib/x86_64-linux-gnu/libruby-3.2.so.3.2", at 0x7574f80163bb, in rb_nogvl
+#23   Object "/usr/lib/x86_64-linux-gnu/ruby/3.2.0/fiddle.so", at 0x7574f78a743b, in 
+#22   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7574f78fa0bd, in ffi_call
+#21   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7574f78f73ee, in 
+#20   Object "/lib/x86_64-linux-gnu/libffi.so.8", at 0x7574f78fab15, in 
+#19   Object "/home/momo/w_s/install/lib/libgz-sim9-gz.so.9.5.0", at 0x7574f5e8ba03, in runServer
+#18   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7574f042d337, in gz::sim::v9::Server::Run(bool, unsigned long, bool)
+#17   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7574f049a728, in 
+#16   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7574f04d4d3b, in gz::sim::v9::SimulationRunner::Run(unsigned long)
+#15   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7574f04d5d3d, in gz::sim::v9::SimulationRunner::Step(gz::sim::v9::UpdateInfo const&)
+#14   Object "/home/momo/w_s/install/lib/libgz-sim9.so.9", at 0x7574f04d21fe, in gz::sim::v9::SimulationRunner::UpdateSystems()
+#13   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7574da34d907, in 
+#12   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7574da36cab1, in 
+#11   Object "/home/momo/w_s/install/lib/gz-sim-9/plugins/libgz-sim-physics-system.so", at 0x7574da43377c, in 
+#10   Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x7574d0e6084d, in 
+#9    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7574c7da966c, in dart::simulation::World::step(bool)
+#8    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7574c7d8f3d5, in dart::constraint::ConstraintSolver::solve()
+#7    Object "/lib/x86_64-linux-gnu/libdart.so.6.13", at 0x7574c7d8d970, in dart::constraint::ConstraintSolver::updateConstraints()
+#6    Object "/home/momo/w_s/install/lib/gz-physics-8/engine-plugins/libgz-physics-dartsim-plugin.so", at 0x7574d0d87a65, in 
+#5    Object "/lib/x86_64-linux-gnu/libdart-collision-ode.so.6.13", at 0x7574d822522c, in dart::collision::OdeCollisionDetector::collide(dart::collision::CollisionGroup*, dart::collision::CollisionOption const&, dart::collision::CollisionResult*)
+#4    Object "/lib/x86_64-linux-gnu/libode.so.8", at 0x7574d805c259, in dxHashSpace::collide(void*, void (*)(void*, dxGeom*, dxGeom*))
+#3    Object "/lib/x86_64-linux-gnu/libode.so.8", at 0x7574d805b037, in dDebug
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7574f7a288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7574f7a4527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x7574f7a9eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 1032999 1000)
+Aborted (core dumped)

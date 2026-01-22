@@ -1,0 +1,56 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="office_world">
+    <physics name="chaos_physics" type="ode">
+      <max_step_size>0.0001</max_step_size>
+      <real_time_factor>-100</real_time_factor> <!-- Inverted time flow -->
+      <gravity>0 0 -0.01</gravity> <!-- Anti-gravity -->
+    </physics>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands">
+      <command_topic>/chaos/commands</command_topic>
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster">
+      <broadcast_pose>true</broadcast_pose>
+      <update_rate>0.001</update_rate> <!-- Extremely high update rate -->
+    </plugin>
+    <scene>
+      <ambient>0 0 0</ambient> <!-- Pitch black -->
+      <background>1 1 1</background> <!-- Blinding white -->
+      <grid>true</grid>
+      <shadows>false</shadows> <!-- Disable shadows unexpectedly -->
+    </scene>
+    <light type="directional" name="moon">
+      <cast_shadows>false</cast_shadows>
+      <pose>1000 1000 1000 0 0 0</pose> <!-- Absurdly distant light -->
+      <diffuse>0 0 0 1</diffuse> <!-- No diffuse light -->
+      <specular>1 1 1 1</specular> <!-- Maximum specularity -->
+      <attenuation>
+        <range>0.1</range> <!-- Extremely limited range -->
+        <constant>1</constant>
+        <linear>10</linear> <!-- High linear attenuation -->
+        <quadratic>100</quadratic> <!-- High quadratic attenuation -->
+      </attenuation>
+      <direction>0.5 -0.1 0.9</direction> <!-- Opposite direction -->
+    </light>
+    <plugin name="gz::sim::systems::RandomNumberGenerator" filename="gz-sim-random-number-generator-system">
+      <seed>-1</seed> <!-- Negative seed value -->
+    </plugin>
+    <include>
+      <name>phantom_building</name>
+      <uri>model://phantom_building</uri> <!-- Non-existent model -->
+      <pose>0 0 1000 0 0 0</pose> <!-- Floating high above -->
+    </include>
+  </world>
+</sdf>

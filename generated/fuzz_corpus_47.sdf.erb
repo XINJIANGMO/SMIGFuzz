@@ -1,0 +1,87 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="default">
+    <frame name="F1">
+      <pose>1 0 0 0 0 0</pose>
+    </frame>
+    <frame name="F2" attached_to="F1">
+      <pose>0 1 0 0 0 0</pose>
+    </frame>
+    <model name="M">
+      <pose relative_to="F2">0.0 0 2 0 0 0</pose>
+      <link name="L1">
+        <inertial>
+          <mass>0</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <iyy>0</iyy>
+            <izz>0</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <link name="L2">
+        <inertial>
+          <mass>-1</mass>
+          <inertia>
+            <ixx>1e308</ixx>
+            <iyy>-1e308</iyy>
+            <izz>NaN</izz>
+            <ixy>Inf</ixy>
+            <ixz>-Inf</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1e-308 0 1e308</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius>0</radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+    <frame name="F3" attached_to="L2">
+      <pose>1e9 -1e9 0 0 0 0</pose>
+    </frame>
+    <frame name="F4" attached_to="F3">
+      <pose>0 0 0 0 0 0</pose>
+    </frame>
+    <frame name="F5" attached_to="F4">
+      <pose>1e-9 1e9 1e-9 0 0 0</pose>
+    </frame>
+  </world>
+</sdf>

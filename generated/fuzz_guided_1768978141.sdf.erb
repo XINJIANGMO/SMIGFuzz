@@ -1,0 +1,107 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端数值生成
+  def nasty_float
+    [0.0, -1.0, 1.0e+308, 1.0e-308, Float::NAN, -Float::INFINITY, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.5">
+  <model name="trigger_assertion">
+    <pose>0 0 -1.3 0 0 0</pose>
+    <static>false</static>
+
+    <link name="extreme_link1">
+      <inertial>
+        <mass><%= nasty_float %></mass>
+        <inertia>
+          <ixx><%= nasty_float %></ixx>
+          <iyy><%= nasty_float %></iyy>
+          <izz><%= nasty_float %></izz>
+        </inertia>
+      </inertial>
+      <visual name="visual1">
+        <geometry>
+          <mesh><uri>model://trigger_assertion/media/extreme_model1.DAE</uri></mesh>
+        </geometry>
+      </visual>
+      <collision name="collision1">
+        <geometry>
+          <mesh><uri>model://trigger_assertion/media/extreme_model1.DAE</uri></mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="extreme_link2">
+      <inertial>
+        <mass><%= nasty_float %></mass>
+        <inertia>
+          <ixx><%= nasty_float %></ixx>
+          <iyy><%= nasty_float %></iyy>
+          <izz><%= nasty_float %></izz>
+        </inertia>
+      </inertial>
+      <visual name="visual2">
+        <geometry>
+          <mesh><uri>model://trigger_assertion/media/extreme_model2.DAE</uri></mesh>
+        </geometry>
+      </visual>
+      <collision name="collision2">
+        <geometry>
+          <mesh><uri>model://trigger_assertion/media/extreme_model2.DAE</uri></mesh>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="extreme_link3">
+      <inertial>
+        <mass><%= nasty_float %></mass>
+        <inertia>
+          <ixx><%= nasty_float %></ixx>
+          <iyy><%= nasty_float %></iyy>
+          <izz><%= nasty_float %></izz>
+        </inertia>
+      </inertial>
+      <visual name="visual3">
+        <geometry>
+          <mesh><uri>model://trigger_assertion/media/extreme_model3.DAE</uri></mesh>
+        </geometry>
+      </visual>
+      <collision name="collision3">
+        <geometry>
+          <mesh><uri>model://trigger_assertion/media/extreme_model3.DAE</uri></mesh>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>
+```
+
+### Explanation
+1. **Static to Dynamic**: Changed `<static>true</static>` to `<static>false</static>` to ensure the model is dynamic and interacts with the environment.
+   
+2. **Randomization**: Used `nasty_float` to generate extreme values for mass and inertia components that might trigger assertion failures by creating physically implausible scenarios.
+
+3. **Links Simplification**: Reduced the structure while maintaining multiple links to provide multiple potential points of failure.
+
+4. **Mesh Reference**: Changed the mesh URIs to be generic to avoid non-existent file errors; ensure models exist in testing environment.
+
+5. **Variability**: Each execution uses a random extreme value, increasing the chance for assertion failure over multiple runs.

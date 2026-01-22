@@ -1,0 +1,54 @@
+<sdf version="1.9">
+  <world name="default">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="example_model">
+      <pose>0 0 0.5 0 0 0</pose>
+      <link name="link">
+        <pose>0 0 0 0 0 0</pose>
+        <sensor name="example_lidar" type="gpu_ray">
+          <pose>0 0 0.1 0 0 0</pose>
+          <update_rate>30.0</update_rate>
+          <ray>
+            <scan>
+              <horizontal>
+                <samples>640</samples>
+                <resolution>1</resolution>
+                <min_angle>-1.5708</min_angle>
+                <max_angle>1.5708</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0</min_angle>
+                <max_angle>0</max_angle>
+              </vertical>
+            </scan>
+            <range>
+              <min>0.2</min>
+              <max>30.0</max>
+              <resolution>0.01</resolution>
+            </range>
+          </ray>
+          <plugin name="example_plugin" filename="libexample_plugin.so">
+            <frame>example_frame</frame>
+            <angle_min>-1.57</angle_min>
+            <angle_max>1.57</angle_max>
+            <angle_step>0.01</angle_step>
+            <range_min>0.2</range_min>
+            <range_max>30.0</range_max>
+            <count>640</count>
+            <vertical_angle_min>0.0</vertical_angle_min>
+            <vertical_angle_max>0.0</vertical_angle_max>
+            <vertical_angle_step>0.0</vertical_angle_step>
+            <vertical_count>1</vertical_count>
+          </plugin>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

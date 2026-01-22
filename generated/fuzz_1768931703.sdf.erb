@@ -1,0 +1,117 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+
+    <physics name="chaos_physics" type="bullet">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor>0</real_time_factor>
+      <real_time_update_rate><%= r(-1000, 1000) %></real_time_update_rate>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <param><%= nasty_float %></param>
+    </plugin>
+
+    <light type="point" name="random_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 <%= r(-10, 10) %> <%= r(-10, 10) %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+      <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant>0.1</constant>
+        <linear>1.0</linear>
+        <quadratic>0.0</quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name='chaotic_model'>
+      <pose><%= nasty_float %> <%= nasty_float %> 0 0 0 0</pose>
+
+      <link name='strange_link'>
+        <pose><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-3.14, 3.14) %> 0 0</pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='chaos_visual'>
+          <geometry>
+            <mesh>
+              <uri>file://chaos.dae</uri>
+              <scale><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></scale>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+          </material>
+        </visual>
+        <collision name='chaos_collision'>
+          <geometry>
+            <mesh>
+              <uri>file://chaos_collision.dae</uri>
+              <scale><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></scale>
+            </mesh>
+          </geometry>
+        </collision>
+      </link>
+
+      <plugin
+        filename="gz-sim-magnetometer-plugin"
+        name="gz::sim::systems::Magnetometer">
+        <noise>
+          <type>gaussian</type>
+          <mean><%= r(-1, 1) %></mean>
+          <stddev><%= r(0, 1) %></stddev>
+        </noise>
+      </plugin>
+
+      <joint name='chaotic_joint' type='<%= choose('revolute', 'prismatic', 'ball') %>'>
+        <parent>chassis</parent>
+        <child>strange_link</child>
+        <axis>
+          <xyz><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+        </axis>
+      </joint>
+
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,79 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.8">
+  <world name="poisoned_world">
+    <plugin name="example_plugin" filename="libexample.so">
+      <path>/example/path</path>
+      <time>2023-10-01T12:00:00Z</time>
+      <static_time>false</static_time>
+      <x><%= choose(0, -1, 1e9, NaN) %></x>
+      <y><%= choose(0, -1, 1e9, 1.0/0.0) %></y>
+      <z><%= choose(0, -1, 1e9, -1.0/0.0) %></z>
+      <units>DEGREES</units>
+      <coordinate_type>GLOBAL</coordinate_type>
+    </plugin>
+    <model name="unstable_model">
+      <static>false</static>
+      <link name="link">
+        <inertial>
+          <mass><%= choose(0, -1, 1e9, 1e-9) %></mass>
+          <inertia>
+            <ixx><%= choose(0, -1, 1e9) %></ixx>
+            <ixy><%= choose(0, -1, 1e9) %></ixy>
+            <ixz><%= choose(0, -1, 1e9) %></ixz>
+            <iyy><%= choose(0, -1, 1e9) %></iyy>
+            <iyz><%= choose(0, -1, 1e9) %></iyz>
+            <izz><%= choose(0, -1, 1e9) %></izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size><%= choose(0, -1, 1e9) %> <%= choose(0, -1, 1e9) %> <%= choose(0, -1, 1e9) %></size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size><%= choose(0, -1, 1e9) %> <%= choose(0, -1, 1e9) %> <%= choose(0, -1, 1e9) %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 1</ambient>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light name="bright_sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 <%= choose(1e9, -1e9) %> 0 0 0</pose>
+      <diffuse><%= choose(1e9, 1e308) %> <%= choose(1e9, 1e308) %> <%= choose(1e9, 1e308) %> 1</diffuse>
+      <specular><%= choose(1e9, 1e308) %> <%= choose(1e9, 1e308) %> <%= choose(1e9, 1e308) %> 1</specular>
+      <attenuation>
+        <range><%= choose(0, -1, 1e9) %></range>
+        <constant><%= choose(0, -1, 1e9) %></constant>
+        <linear><%= choose(0, -1, 1e9) %></linear>
+        <quadratic><%= choose(0, -1, 1e9) %></quadratic>
+      </attenuation>
+      <direction>-0.5 0.5 -1</direction>
+    </light>
+    <gravity><%= choose(0, 1e9, -1e9) %> <%= choose(0, 1e9, -1e9) %> <%= choose(0, 1e9, -1e9) %></gravity>
+    <atmosphere type="adiabatic"/>
+    <magnetic_field>
+      <x><%= choose(0, -1, 1e9) %></x>
+      <y><%= choose(0, -1, 1e9) %></y>
+      <z><%= choose(0, -1, 1e9) %></z>
+    </magnetic_field>
+  </world>
+</sdf>

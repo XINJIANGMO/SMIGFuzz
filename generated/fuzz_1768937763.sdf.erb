@@ -1,0 +1,268 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<!--
+  Gazebo acoustic-comms plugin demo.
+-->
+<sdf version="1.6">
+  <world name="acoustic_comms">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.0</max_step_size> <!-- Zero step size to freeze simulation -->
+      <real_time_factor>NaN</real_time_factor> <!-- Not-a-Number real-time factor -->
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="gz-sim-acoustic-comms-system"
+      name="gz::sim::systems::AcousticComms">
+      <max_range>-1</max_range> <!-- Negative max range -->
+      <speed_of_sound>Inf</speed_of_sound> <!-- Infinite speed of sound -->
+      <collision_time_per_byte>-0.1</collision_time_per_byte> <!-- Negative collision time -->
+      <collision_time_packet_drop>0.0</collision_time_packet_drop> <!-- Zero collision time for packet drop -->
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows> <!-- Turn off shadows -->
+      <pose>0 0 -Inf 0 0 0</pose> <!-- Infinite negative position -->
+      <diffuse>1 1 1 NaN</diffuse> <!-- Not-a-Number alpha in color -->
+      <specular>0.5 0.5 0.5 -0.0</specular> <!-- Negative zero in color -->
+      <attenuation>
+        <range>0</range> <!-- Zero range for light -->
+        <constant>-0.9</constant> <!-- Negative constant factor -->
+        <linear>Inf</linear> <!-- Infinite linear factor -->
+        <quadratic>NaN</quadratic> <!-- Not-a-Number quadratic factor -->
+      </attenuation>
+      <direction>NaN NaN NaN</direction> <!-- Not-a-Number direction -->
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Zero normal vector -->
+              <size>Inf Inf</size> <!-- Infinite size -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>NaN NaN NaN</normal> <!-- Not-a-Number normal vector -->
+              <size>-1 -1</size> <!-- Negative size -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient> <!-- Not-a-Number ambient color -->
+            <diffuse>1 1 1 Inf</diffuse> <!-- Infinite diffuse alpha -->
+            <specular>0.8 0.8 0.8 -0.8</specular> <!-- Negative specular color -->
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box1">
+      <pose>2 0 NaN 0 0 0</pose> <!-- Not-a-Number in position -->
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx>-0.16666</ixx> <!-- Negative inertia -->
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-0.16666</iyy> <!-- Negative inertia -->
+            <iyz>0</iyz>
+            <izz>-0.16666</izz> <!-- Negative inertia -->
+          </inertia>
+          <mass>-1.0</mass> <!-- Negative mass -->
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Not-a-Number size -->
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size>Inf Inf Inf</size> <!-- Infinite size -->
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 -Inf</ambient> <!-- Negative infinite alpha -->
+            <diffuse>NaN NaN NaN 1</diffuse> <!-- Not-a-Number colors -->
+            <specular>1 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <plugin
+        filename="gz-sim-comms-endpoint-system"
+        name="gz::sim::systems::CommsEndpoint">
+        <address>addr1</address>
+        <topic></topic> <!-- Empty topic -->
+      </plugin>
+    </model>
+
+    <model name="box2">
+      <pose>-2 0 0.5 0 0 Inf</pose> <!-- Infinite rotation -->
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx>NaN</ixx> <!-- Not-a-Number inertia -->
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>NaN</iyy>
+            <iyz>NaN</iyz>
+            <izz>NaN</izz>
+          </inertia>
+          <mass>0.0</mass> <!-- Zero mass -->
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size>-1 -1 -1</size> <!-- Negative size -->
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0 0 1 NaN</ambient> <!-- Not-a-Number alpha -->
+            <diffuse>Inf 0 1 1</diffuse> <!-- Infinite color value -->
+            <specular>0 0 1 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <plugin
+        filename="gz-sim-comms-endpoint-system"
+        name="gz::sim::systems::CommsEndpoint">
+        <address></address> <!-- Empty address -->
+        <topic>addr2/rx</topic>
+        <broker>
+          <bind_service>/broker/bind</bind_service>
+          <unbind_service></unbind_service> <!-- Empty service -->
+        </broker>
+      </plugin>
+
+    </model>
+
+    <model name="box3">
+      <pose>5 0 0.5 0 NaN 0</pose> <!-- Not-a-Number in orientation -->
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx>Inf</ixx> <!-- Infinite inertia -->
+            <ixy>Inf</ixy>
+            <ixz>Inf</ixz>
+            <iyy>Inf</iyy>
+            <iyz>Inf</iyz>
+            <izz>Inf</izz>
+          </inertia>
+          <mass>NaN</mass> <!-- Not-a-Number mass -->
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size> <!-- Zero size -->
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Not-a-Number size -->
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 -0.5</ambient> <!-- Negative alpha -->
+            <diffuse>NaN 0 0 1</diffuse>
+            <specular>1 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <plugin
+        filename="gz-sim-comms-endpoint-system"
+        name="gz::sim::systems::CommsEndpoint">
+        <address>addr3</address>
+        <topic>addr3/rx</topic>
+      </plugin>
+    </model>
+
+    <model name="box4">
+      <pose>-5 0 0.5 NaN 0 0</pose> <!-- Not-a-Number in orientation -->
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx>-0.16666</ixx> <!-- Negative inertia -->
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy>-0.16666</iyy> <!-- Negative inertia -->
+            <iyz>0</iyz>
+            <izz>-0.16666</izz> <!-- Negative inertia -->
+          </inertia>
+          <mass>-1.0</mass> <!-- Negative mass -->
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size>Inf Inf Inf</size> <!-- Infinite size -->
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size>-1 -1 -1</size> <!-- Negative size -->
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 0 0 NaN</ambient> <!-- Not-a-Number alpha -->
+            <diffuse>1 0 0 Inf</diffuse> <!-- Infinite alpha -->
+            <specular>1 0 0 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <plugin
+        filename="gz-sim-comms-endpoint-system"
+        name="gz::sim::systems::CommsEndpoint">
+        <address></address> <!-- Empty address -->
+        <topic></topic> <!-- Empty topic -->
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

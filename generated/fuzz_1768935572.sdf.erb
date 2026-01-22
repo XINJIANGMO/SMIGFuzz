@@ -1,0 +1,71 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+        <max_step_size><%= nasty_float %></max_step_size>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-weather-control"
+      name="gz::sim::systems::WeatherControl">
+        <rain><%= choose(true, false) %></rain>
+        <temperature><%= r(-273, 10000) %></temperature>
+    </plugin>
+
+    <model name="erratic_model">
+      <link name="link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <sensor type="camera" name="camera_sensor">
+          <always_on>true</always_on>
+          <update_rate><%= r(0, 1000) %></update_rate>
+        </sensor>
+        <sensor type="magnetometer" name="odd_magnetometer">
+          <magnetic_field><%= r(-100, 100) %></magnetic_field>
+        </sensor>
+      </link>
+      <plugin
+        filename="gz-sim-velocity-control-system"
+        name="gz::sim::systems::VelocityControl">
+        <max_velocity><%= nasty_float %></max_velocity>
+      </plugin>
+      <plugin
+        filename="gz-sim-lighting"
+        name="gz::sim::systems::Lighting">
+        <intensity><%= r(0, 100) %></intensity>
+      </plugin>
+    </model>
+  </world>
+</sdf>

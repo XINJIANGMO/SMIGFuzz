@@ -1,0 +1,94 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <max_step_size>-0.001</max_step_size> <!-- Unusual negative step size -->
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+    <plugin
+      filename="nonexistent-plugin"
+      name="nonexistent::plugin::ChaosPlugin">
+    </plugin>
+
+    <light type="spot" name="weird_light">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 50 1 0 0</pose>
+      <diffuse>0 1 0 0</diffuse>
+      <specular>1 0 0 0</specular>
+      <attenuation>
+        <range>3000</range>
+        <constant>1.1</constant> <!-- Over 1 -->
+        <linear>-0.01</linear> <!-- Negative value -->
+        <quadratic>0.1</quadratic>
+      </attenuation>
+      <direction>0.5 -1 0.9</direction>
+    </light>
+
+    <model name="floating_island">
+      <static>false</static>
+      <link name="link">
+        <inertial>
+          <mass>-10.0</mass> <!-- Negative mass -->
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>10 10 0.1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>10 10 0.1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.1 0.1 0.1 1</ambient>
+            <diffuse>0.2 0.2 0.2 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <pose>5 5 5 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/actor</uri>
+      <plugin filename="CommandActor"
+              name="command_actor::CommandActor">
+        <origin>
+          <time>3</time>
+          <pose>100 100 100 0 0 0</pose> <!-- Unrealistic large offset -->
+        </origin>
+        <trajectory_pose>
+          <time>7</time>
+          <pose>-50 -50 10 0 0 0</pose> <!-- Extreme values -->
+        </trajectory_pose>
+        <nonsense_param>UnconventionalValue</nonsense_param> <!-- Non-standard parameter -->
+      </plugin>
+    </include>
+  </world>
+</sdf>

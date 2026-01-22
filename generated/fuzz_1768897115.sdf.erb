@@ -1,0 +1,276 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # Basic randomness
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # Additional: generate extreme floating point numbers (NaN, Inf, very small, very large)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="diff_drive">
+
+    <physics name="chaotic" type="{{ choose('ode', 'bullet', 'simbody') }}">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <light type="{{ choose('directional', 'point', 'spot') }}" name="sun">
+      <cast_shadows>{{ choose('true', 'false') }}</cast_shadows>
+      <pose><%= r(-1000, 1000) %> <%= r(-1000, 1000) %> <%= r(-1000, 1000) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+      <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+      <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>{{ choose('true', 'false') }}</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></normal>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></normal>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='vehicle'>
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+
+      <link name='chassis'>
+        <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <box>
+              <size><%= r(0, 10) %> <%= r(0, 10) %> <%= r(0, 10) %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <box>
+              <size><%= r(0, 10) %> <%= r(0, 10) %> <%= r(0, 10) %></size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='left_wheel'>
+        <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 2) %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 2) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='right_wheel'>
+        <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 2) %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 2) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <link name='caster'>
+        <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 2) %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %></specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 2) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+      </link>
+
+      <joint name='left_wheel_joint' type='<%= choose('revolute', 'prismatic', 'ball', 'screw') %>'>
+        <parent>chassis</parent>
+        <child>left_wheel</child>
+        <axis>
+          <xyz><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+        </axis>
+      </joint>
+
+      <joint name='right_wheel_joint' type='<%= choose('revolute', 'prismatic', 'ball', 'screw') %>'>
+        <parent>chassis</parent>
+        <child>right_wheel</child>
+        <axis>
+          <xyz><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></xyz>
+          <limit>
+            <lower><%= nasty_float %></lower>
+            <upper><%= nasty_float %></upper>
+          </limit>
+        </axis>
+      </joint>
+
+      <joint name='caster_wheel' type='<%= choose('revolute', 'prismatic', 'ball', 'screw') %>'>
+        <parent>chassis</parent>
+        <child>caster</child>
+      </joint>
+
+      <plugin
+        filename="<%= choose('gz-sim-diff-drive-system', 'gz-sim-camera-system', 'gz-sim-contact-system') %>"
+        name="<%= choose('gz::sim::systems::DiffDrive', 'gz::sim::systems::Camera', 'gz::sim::systems::Contact') %>">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation><%= nasty_float %></wheel_separation>
+        <wheel_radius><%= nasty_float %></wheel_radius>
+        <max_acceleration><%= nasty_float %></max_acceleration>
+        <max_velocity><%= nasty_float %></max_velocity>
+        <tf_topic>tf_<%= r(1, 1000).to_i %></tf_topic>
+      </plugin>
+
+      <plugin
+        filename="<%= choose('gz-sim-joint-state-publisher-system', 'gz-sim-imu-system') %>"
+        name="<%= choose('gz::sim::systems::JointStatePublisher', 'gz::sim::systems::Imu') %>">
+      </plugin>
+
+      <sensor type='<%= choose('camera', 'imu', 'gps', 'ray') %>' name='random_sensor'>
+        <always_on>{{ choose('true', 'false') }}</always_on>
+        <update_rate><%= r(1, 1000) %></update_rate>
+        <visualize>{{ choose('true', 'false') }}</visualize>
+        <plugin
+          filename="<%= choose('gz-sim-camera-system', 'gz-sim-imu-system', 'gz-sim-gps-system') %>"
+          name="<%= choose('gz::sim::systems::Camera', 'gz::sim::systems::Imu', 'gz::sim::systems::Gps') %>">
+        </plugin>
+      </sensor>
+
+    </model>
+
+  </world>
+</sdf>

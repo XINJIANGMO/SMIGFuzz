@@ -1,0 +1,162 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<sdf version="1.6">
+  <world name="chaotic_world">
+
+    <physics name="chaos_physics" type="selfmade">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <gravity><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></gravity>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+      <real_time_update_rate><%= r(-1000, 1000) %></real_time_update_rate>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine><%= choose('ogre2', 'ogre3', 'random_engine') %></render_engine>
+      <sensor_noise><%= choose('none', 'random', 'extreme') %></sensor_noise>
+    </plugin>
+
+    <light type="spot" name="chaotic_light">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(0, 200) %> <%= r(0, 6.28) %> <%= r(0, 6.28) %> <%= r(0, 6.28) %></pose>
+      <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+      <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+      <attenuation>
+        <range><%= r(10, 1000) %></range>
+        <constant><%= r(0.1, 5.0) %></constant>
+        <linear><%= r(0.1, 5.0) %></linear>
+        <quadratic><%= r(0, 1) %></quadratic>
+      </attenuation>
+      <direction><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></direction>
+    </light>
+
+    <model name="ground">
+      <static><%= choose('true', 'false') %></static>
+      <link name="ground_link">
+        <collision name="ground_collision">
+          <geometry>
+            <plane>
+              <normal><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></normal>
+              <size><%= r(1, 1000) %> <%= r(1, 1000) %></size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="ground_visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>500 500</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="complicated_structure">
+      <link name="mysterious_link">
+        <inertial>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <visual name="peculiar_visual">
+          <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(0, 6.28) %> <%= r(0, 6.28) %> <%= r(0, 6.28) %></pose>
+          <geometry>
+            <box>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </box>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+          </material>
+        </visual>
+      </link>
+      <joint name="bizarre_joint" type="revolute2">
+        <parent>mysterious_link</parent>
+        <child>ground_link</child>
+        <axis>
+          <xyz><%= choose('0 1 0', '1 0 0', '0 0 1') %></xyz>
+        </axis>
+        <axis2>
+          <xyz><%= choose('0 1 0', '1 0 0', '0 0 1') %></xyz>
+        </axis2>
+      </joint>
+    </model>
+
+    <model name="camera_turret">
+      <static><%= choose('true', 'false') %></static>
+      <link name="camera_link">
+        <pose><%= r(-50, 50) %> <%= r(-50, 50) %> <%= r(1, 20) %> <%= r(0, 6.28) %> <%= r(0, 6.28) %> <%= r(0, 6.28) %></pose>
+        <collision name="camera_collision">
+          <geometry>
+            <cylinder>
+              <radius><%= r(0.1, 5) %></radius>
+              <length><%= r(0.1, 5) %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="camera_visual">
+          <geometry>
+            <cylinder>
+              <radius><%= r(0.1, 5) %></radius>
+              <length><%= r(0.1, 5) %></length>
+            </cylinder>
+          </geometry>
+        </visual>
+        <sensor name="camera_sensor" type="<%= choose('depth', 'rgb', 'thermal') %>">
+          <camera>
+            <horizontal_fov><%= r(0.1, 6.28) %></horizontal_fov>
+            <image>
+              <width><%= choose(640, 1280, 1920, 2560) %></width>
+              <height><%= choose(480, 720, 1080, 1440) %></height>
+            </image>
+            <clip>
+              <near><%= r(0.01, 1) %></near>
+              <far><%= r(10, 1000) %></far>
+            </clip>
+          </camera>
+          <always_on><%= choose('true', 'false') %></always_on>
+          <update_rate><%= r(1, 240) %></update_rate>
+          <visualize><%= choose('true', 'false') %></visualize>
+          <topic>random_camera_topic</topic>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,98 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion failure in the `dart/dart/common/detail/name_manager.hpp` file, we need to create a scenario where the sizes of `mReverseMap` and `mMap` become unequal. In the context of an SDF, this could relate to object naming conflicts or duplications that could potentially affect the internal bookkeeping of these maps within DART.
+
+Here's a modified SDF seed that aims to upset the name management by introducing multiple objects with potentially conflicting or duplicate names, which might lead to inconsistencies in the map sizes.
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="lightmap">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <scene>
+      <ambient>1.0 1.0 1.0</ambient>
+      <background>0.8 0.8 0.8</background>
+      <grid>false</grid>
+    </scene>
+
+    <!-- Introducing multiple objects with the same name -->
+    <model name="conflict_model">
+      <static>true</static>
+      <link name="same_name_link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.01</ixx>
+            <iyy>0.01</iyy>
+            <izz>0.01</izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+    <model name="conflict_model"> <!-- Duplicate model name -->
+      <static>true</static>
+      <link name="same_name_link"> <!-- Duplicate link name -->
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.01</ixx>
+            <iyy>0.01</iyy>
+            <izz>0.01</izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+    <!-- Another set of conflicting names -->
+    <model name="conflict_model_2">
+      <static>true</static>
+      <link name="same_name_link_2">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.01</ixx>
+            <iyy>0.01</iyy>
+            <izz>0.01</izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+    <model name="conflict_model_2"> <!-- Duplicate model name -->
+      <static>true</static>
+      <link name="same_name_link_2"> <!-- Duplicate link name -->
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.01</ixx>
+            <iyy>0.01</iyy>
+            <izz>0.01</izz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Key Changes:
+- **Duplicate Model Names**: Introduced multiple `<model>` elements with the same `name` attribute to create potential conflicts.
+- **Duplicate Link Names**: Introduced multiple `<link>` elements within different models but with the same `name` attribute to further stress the name management system.
+
+This setup is designed to challenge the internal management of named objects within DART, leading to a situation where the mapping sizes might not match due to repeated names, thus increasing the likelihood of triggering the assertion.

@@ -1,0 +1,107 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="shapes_bitmask">
+    <physics name="1ms" type="ignored">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-impossible-system"
+      name="gz::sim::systems::Impossible">
+    </plugin>
+    <plugin
+      filename="gz-sim-time-travel-system"
+      name="gz::sim::systems::TimeTravel">
+    </plugin>
+
+    <scene>
+      <ambient><%= choose("1.0 1.0 1.0", "0 0 0 0", "0.5 0.5 0.5 0.5") %></ambient>
+      <background><%= choose("0.8 0.8 0.8", "1.0 0.0 0.0", "0.1 0.1 0.1") %></background>
+    </scene>
+
+    <light type="directional" name="moon">
+      <cast_shadows><%= choose("true", "false") %></cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(0, 360) %> <%= r(0, 360) %> <%= r(0, 360) %></pose>
+      <diffuse><%= choose("1 1 1 1", "0 0 1 1", "0 0 0 0") %></diffuse>
+      <specular><%= choose("0.8 0.8 0.8 1", "0.2 0.2 0.2 1", "1 0 0 1") %></specular>
+      <attenuation>
+        <range><%= choose("1000", nasty_float.to_s) %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></direction>
+    </light>
+
+    <model name="impossible_model">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= r(0, 360) %> <%= r(0, 360) %> <%= r(0, 360) %></pose>
+      <link name="link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= r(-100, 100) %></ixy>
+            <ixz><%= r(-100, 100) %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= r(-100, 100) %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu><%= nasty_float %></mu>
+                <mu2><%= nasty_float %></mu2>
+              </ode>
+            </friction>
+            <contact>
+              <collide_bitmask><%= r(0, 4294967295).to_i %></collide_bitmask>
+            </contact>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <sphere>
+              <radius><%= nasty_float %></radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient><%= choose("1 0 0 1", "0 1 0 1", "0 0 1 1", "0 0 0 0") %></ambient>
+            <diffuse><%= choose("1 0 0 1", "0 1 0 1", "1 1 0 1") %></diffuse>
+            <specular><%= choose("1 1 1 1", "0 0 0 0", "0.5 0.5 0.5 0.5") %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

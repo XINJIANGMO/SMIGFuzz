@@ -1,0 +1,143 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%# Let's start generating a poisoned SDF based on the given input seed. We'll use unusual combinations and rare tags to create something chaotic yet syntactically correct. %>
+<% def nasty_float() %>
+<%= rand() * (rand() < 0.5 ? -1 : 1) * 1e6 %>
+<% end %>
+
+<% def choose(*options) %>
+<%= options.sample %>
+<% end %>
+
+<% def r() %>
+<%= rand() %>
+<% end %>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="thruster_poisoned">
+
+    <physics name="chaotic" type="choose('ode', 'bullet', 'simbody')">
+      <!-- Simulate irregular real-time factor -->
+      <real_time_factor><%= nasty_float() %></real_time_factor>
+    </physics>
+
+    <!-- Anti-gravity setup -->
+    <gravity><%= "#{nasty_float()} #{nasty_float()} #{nasty_float()}" %></gravity>
+
+    <!-- Uncommon plugin setups -->
+    <plugin
+      filename="gz-sim-sensor-system"
+      name="gz::sim::systems::Sensor">
+      <update_rate><%= r() * 10000 %></update_rate>
+      <visualize_sensor_data><%= choose('true', 'false') %></visualize_sensor_data>
+    </plugin>
+    <plugin
+      filename="gz-sim-log-record-system"
+      name="gz::sim::systems::LogRecord">
+      <record_all_topics><%= choose('true', 'false') %></record_all_topics>
+    </plugin>
+
+    <!-- Unusual light parameters -->
+    <light type="point" name="chaotic_light">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= "#{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()}" %></pose>
+      <diffuse><%= "#{r()} #{r()} #{r()} #{r()}" %></diffuse>
+      <specular><%= "#{r()} #{r()} #{r()} #{r()}" %></specular>
+      <attenuation>
+        <range><%= nasty_float() %></range>
+        <constant><%= r() %></constant>
+        <linear><%= r() %></linear>
+        <quadratic><%= r() %></quadratic>
+      </attenuation>
+      <direction><%= "#{nasty_float()} #{nasty_float()} #{nasty_float()}" %></direction>
+    </light>
+
+    <model name="chaotic_sub">
+
+      <link name="body">
+        <pose><%= "#{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()}" %></pose>
+        <inertial>
+          <mass><%= nasty_float() %></mass>
+          <inertia>
+            <ixx><%= r() * 100 %></ixx>
+            <ixy><%= r() * 100 %></ixy>
+            <ixz><%= r() * 100 %></ixz>
+            <iyy><%= r() * 100 %></iyy>
+            <iyz><%= r() * 100 %></iyz>
+            <izz><%= r() * 100 %></izz>
+          </inertia>
+        </inertial>
+        <visual name="chaotic_visual">
+          <geometry>
+            <sphere>
+              <radius><%= r() %></radius>
+            </sphere>
+          </geometry>
+        </visual>
+      </link>
+
+      <link name="propeller">
+        <pose><%= "#{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()} #{nasty_float()}" %></pose>
+        <inertial>
+          <mass><%= nasty_float() %></mass>
+          <inertia>
+            <ixx><%= r() %></ixx>
+            <ixy><%= r() %></ixy>
+            <ixz><%= r() %></ixz>
+            <iyy><%= r() %></iyy>
+            <iyz><%= r() %></iyz>
+            <izz><%= r() %></izz>
+          </inertia>
+        </inertial>
+        <visual name="propeller_visual">
+          <geometry>
+            <mesh>
+              <uri>file://chaotic_mesh.dae</uri>
+            </mesh>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="propeller_joint" type="choose('ball', 'universal')">
+        <parent>body</parent>
+        <child>propeller</child>
+        <axis>
+          <xyz><%= "#{r()} #{r()} #{r()}" %></xyz>
+          <limit>
+            <lower><%= nasty_float() %></lower>
+            <upper><%= nasty_float() %></upper>
+            <effort><%= nasty_float() %></effort>
+            <velocity><%= nasty_float() %></velocity>
+          </limit>
+        </axis>
+      </joint>
+
+      <!-- Randomly configured thruster plugin -->
+      <plugin
+        filename="gz-sim-thruster-system"
+        name="gz::sim::systems::Thruster">
+        <namespace>chaotic_namespace</namespace>
+        <joint_name>propeller_joint</joint_name>
+        <thrust_coefficient><%= r() %></thrust_coefficient>
+        <fluid_density><%= (r() * 1000).to_i %></fluid_density>
+        <propeller_diameter><%= r() %></propeller_diameter>
+        <velocity_control><%= choose('true', 'false') %></velocity_control>
+        <use_angvel_cmd><%= choose('true', 'false') %></use_angvel_cmd>
+        <max_thrust_cmd><%= nasty_float() %></max_thrust_cmd>
+        <min_thrust_cmd><%= nasty_float() %></min_thrust_cmd>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

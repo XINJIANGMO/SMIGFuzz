@@ -1,0 +1,155 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+
+    <physics name="impossible_physics" type="ode">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= r(10, 100) %></real_time_factor>
+      <real_time_update_rate><%= r(1, 100000) %></real_time_update_rate>
+    </physics>
+
+    <plugin
+      filename="gz-sim-heater-system"
+      name="gz::sim::systems::Heater">
+      <temperature><%= nasty_float %></temperature>
+    </plugin>
+    <plugin
+      filename="gz-sim-water-system"
+      name="gz::sim::systems::Water">
+      <density><%= r(-1000, 10000) %></density>
+    </plugin>
+    <plugin
+      filename="gz-sim-dust-system"
+      name="gz::sim::systems::Dust">
+      <particle_count><%= r(1, 1e6) %></particle_count>
+    </plugin>
+
+    <light type="spot" name="chaos_light">
+      <cast_shadows>false</cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(0, 360) %> <%= r(0, 360) %> <%= r(0, 360) %></pose>
+      <diffuse><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</diffuse>
+      <specular><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction>1 0 0</direction>
+    </light>
+
+    <model name="floating_rock">
+      <static>false</static>
+      <link name="mysterious_link">
+        <collision name="collision">
+          <geometry>
+            <heightmap>
+              <uri>file://some/nonexistent/path</uri>
+              <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+            </heightmap>
+          </geometry>
+          <surface>
+            <contact>
+              <ode>
+                <bounce><%= nasty_float %></bounce>
+                <soft_cfm><%= nasty_float %></soft_cfm>
+                <soft_erp><%= nasty_float %></soft_erp>
+              </ode>
+            </contact>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>file://another/nonexistent/path.mesh</uri>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></ambient>
+            <diffuse><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></diffuse>
+            <specular><%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %> <%= r(-1, 1) %></specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name='time_machine'>
+      <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+
+      <link name='tachyon_chassis'>
+        <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <visual name='visual'>
+          <geometry>
+            <empty/>
+          </geometry>
+          <material>
+            <ambient>1 1 1 0</ambient>
+            <diffuse>0 0 0 0</diffuse>
+            <specular>0.5 0.5 0.5 0</specular>
+          </material>
+        </visual>
+        <collision name='collision'>
+          <geometry>
+            <box>
+              <size><%= r(-1, 50) %> <%= r(-1, 50) %> <%= r(-1, 50) %></size>
+            </box>
+          </geometry>
+          <surface>
+            <bounce>
+              <restitution_coefficient><%= r(-1, 2) %></restitution_coefficient>
+              <threshold><%= r(-100, 100) %></threshold>
+            </bounce>
+          </surface>
+        </collision>
+      </link>
+    </model>
+
+    <sensor name="impossible_sensor" type="gps">
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+      <plugin
+        filename="gz-sim-random-noise-plugin"
+        name="gz::sim::systems::RandomNoise">
+        <noise_level><%= nasty_float %></noise_level>
+      </plugin>
+      <update_rate><%= r(-10000, 10000) %></update_rate>
+      <always_on><%= choose('true', 'false') %></always_on>
+      <visualize><%= choose('true', 'false') %></visualize>
+    </sensor>
+
+  </world>
+</sdf>

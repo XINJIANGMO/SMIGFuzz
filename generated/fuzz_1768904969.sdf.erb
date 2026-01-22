@@ -1,0 +1,205 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="triggered_camera_sensor">
+    <physics name="1ms" type="ignored">
+      <max_step_size>1e-308</max_step_size> <!-- Set to an extremely small value -->
+      <real_time_factor>Inf</real_time_factor> <!-- Infinite time factor to cause instability -->
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre</render_engine>
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <scene>
+      <ambient>NaN NaN NaN</ambient> <!-- Invalid ambient color -->
+      <background>-1.0 -1.0 -1.0</background> <!-- Negative background color -->
+      <grid>true</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>NaN NaN NaN NaN NaN NaN</pose> <!-- Invalid pose values -->
+      <diffuse>Inf Inf Inf 1</diffuse> <!-- Infinite light intensity -->
+      <specular>-Inf -Inf -Inf 1</specular> <!-- Negative infinite specular values -->
+      <attenuation>
+        <range>-1e308</range> <!-- Negative range for attenuation -->
+        <constant>NaN</constant> <!-- Invalid constant value -->
+        <linear>-Inf</linear> <!-- Negative infinite linear value -->
+        <quadratic>Inf</quadratic> <!-- Infinite quadratic value -->
+      </attenuation>
+      <direction>0.0 0.0 0.0</direction> <!-- Zero direction vector -->
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Invalid normal vector -->
+              <size>-100 -100</size> <!-- Negative size for plane -->
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 0</normal> <!-- Invalid normal vector -->
+              <size>-100 -100</size> <!-- Negative size for visual -->
+            </plane>
+          </geometry>
+          <material>
+            <ambient>Inf Inf Inf 1</ambient> <!-- Infinite ambient values -->
+            <diffuse>NaN NaN NaN 1</diffuse> <!-- Invalid diffuse values -->
+            <specular>-Inf -Inf -Inf 1</specular> <!-- Negative infinite specular values -->
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box">
+      <pose>Inf -Inf NaN 0 0 0</pose> <!-- Invalid pose values -->
+      <link name="box_link">
+        <inertial>
+          <inertia>
+            <ixx>NaN</ixx> <!-- Invalid inertia values -->
+            <ixy>NaN</ixy>
+            <ixz>NaN</ixz>
+            <iyy>NaN</iyy>
+            <iyz>NaN</iyz>
+            <izz>NaN</izz>
+          </inertia>
+          <mass>-1.0</mass> <!-- Negative mass -->
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Invalid size values -->
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Invalid size values -->
+            </box>
+          </geometry>
+          <material>
+            <ambient>NaN NaN NaN 1</ambient> <!-- Invalid ambient values -->
+            <diffuse>NaN NaN NaN 1</diffuse> <!-- Invalid diffuse values -->
+            <specular>NaN NaN NaN 1</specular> <!-- Invalid specular values -->
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="sphere">
+      <static>false</static> <!-- Changed to dynamic to induce potential instability -->
+      <pose>NaN 0 -Inf 0 0 0</pose> <!-- Invalid pose values -->
+      <link name="sphere_link">
+        <collision name="sphere_collision">
+          <geometry>
+            <sphere>
+              <radius>-0.125</radius> <!-- Negative radius -->
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="sphere_visual">
+          <geometry>
+            <sphere>
+              <radius>NaN</radius> <!-- Invalid radius -->
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>NaN 1 0 1</ambient> <!-- Invalid ambient values -->
+            <diffuse>NaN 1 0 1</diffuse> <!-- Invalid diffuse values -->
+            <specular>NaN 1 0 1</specular> <!-- Invalid specular values -->
+          </material>
+          <cast_shadows>false</cast_shadows>
+        </visual>
+      </link>
+    </model>
+
+    <model name="camera">
+      <pose>NaN 0 -Inf 0 0 3.14</pose> <!-- Invalid pose values -->
+      <link name="link">
+        <pose>NaN NaN NaN 0 0 0</pose> <!-- Invalid pose values -->
+        <inertial>
+          <mass>NaN</mass> <!-- Invalid mass -->
+          <inertia>
+            <ixx>-Inf</ixx> <!-- Negative infinite inertia values -->
+            <iyy>-Inf</iyy>
+            <izz>-Inf</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Invalid size values -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>NaN NaN NaN</size> <!-- Invalid size values -->
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="camera" type="camera">
+          <camera>
+            <triggered>false</triggered> <!-- Logical contradiction in triggering -->
+            <trigger_topic>camera/trigger</trigger_topic>
+            <horizontal_fov>NaN</horizontal_fov> <!-- Invalid FOV -->
+            <image>
+              <width>-320</width> <!-- Negative width -->
+              <height>-240</height> <!-- Negative height -->
+            </image>
+            <clip>
+              <near>Inf</near> <!-- Infinite near clip -->
+              <far>-Inf</far> <!-- Negative infinite far clip -->
+            </clip>
+          </camera>
+          <always_on>NaN</always_on> <!-- Invalid boolean -->
+          <update_rate>-30</update_rate> <!-- Negative update rate -->
+          <visualize>false</visualize>
+          <topic>camera</topic>
+        </sensor>
+      </link>
+    </model>
+
+    <include>
+      <pose>NaN 1 Inf 0.0 0.0 1.57</pose> <!-- Invalid pose values -->
+      <uri>
+      https://fuel.gazebosim.org/1.0/OpenRobotics/models/Construction Cone
+      </uri>
+    </include>
+
+  </world>
+</sdf>

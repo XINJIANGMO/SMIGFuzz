@@ -1,0 +1,62 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="assertion_trigger">
+    <static>true</static>
+    <link name="link1">
+      <pose>0 0 0 0 0 0</pose>
+      <collision name="collision1">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual1">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <link name="link2">
+      <pose>0 0 0 0 0 0</pose>
+      <collision name="collision2">
+        <geometry>
+          <cylinder>
+            <radius>0.5</radius>
+            <length>1</length>
+          </cylinder>
+        </geometry>
+      </collision>
+      <visual name="visual2">
+        <geometry>
+          <cylinder>
+            <radius>0.5</radius>
+            <length>1</length>
+          </cylinder>
+        </geometry>
+      </visual>
+    </link>
+    <plugin name="grid_plugin" filename="libgrid_plugin.so">
+      <num_cells>0</num_cells>
+      <num_minor_lines_per_major_line>0</num_minor_lines_per_major_line>
+      <step_size>0</step_size>
+      <plane_type>XY</plane_type>
+      <offset>-inf -inf -inf</offset>
+    </plugin>
+  </model>
+</sdf>

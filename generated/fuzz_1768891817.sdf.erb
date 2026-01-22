@@ -1,0 +1,154 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="chaos_world">
+
+    <model name="unusual_combination">
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= nasty_float %> <%= nasty_float %> <%= r(0, 2*Math::PI) %> <%= r(0, 2*Math::PI) %></pose>
+      <link name="link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= r(-1e5, 1e5) %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= r(-1e5, 1e5) %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="chaos_collision">
+          <geometry>
+            <sphere>
+              <radius><%= r(-10, 10) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <sensor name="uncommon_sensor" type="ray">
+          <ray>
+            <scan>
+              <horizontal>
+                <samples>1</samples>
+                <resolution>0.1</resolution>
+                <min_angle><%= nasty_float %></min_angle>
+                <max_angle><%= nasty_float %></max_angle>
+              </horizontal>
+            </scan>
+            <range>
+              <min><%= nasty_float %></min>
+              <max><%= nasty_float %></max>
+              <resolution>0.1</resolution>
+            </range>
+          </ray>
+        </sensor>
+      </link>
+      <plugin name="unusual_plugin" filename="libunusual_plugin.so">
+        <custom_tag><%= r(-10000, 10000) %></custom_tag>
+      </plugin>
+    </model>
+
+    <model name="M2">
+      <pose><%= nasty_float %> <%= r(-100, 100) %> 3.0 <%= nasty_float %> 0.0 <%= nasty_float %></pose>
+      <link name="body">
+        <inertial>
+          <inertia>
+            <ixx><%= r(-5, 5) %></ixx>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyy><%= r(-5, 5) %></iyy>
+            <iyz>0</iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="box_collision">
+          <geometry>
+            <cylinder>
+              <radius><%= r(0.1, 10) %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+
+        <visual name="box_visual">
+          <geometry>
+            <mesh>
+              <uri>model://invalid_uri</uri>
+              <scale><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %></scale>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</diffuse>
+            <specular><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <model name="M3">
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> 0 0.0 0</pose>
+      <link name="body">
+        <inertial>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy><%= r(-1000, 1000) %></ixy>
+            <ixz>0</ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= r(-1000, 1000) %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="complex_collision">
+          <geometry>
+            <polyline>
+              <points>
+                <point><%= r(-10, 10) %> <%= r(-10, 10) %></point>
+                <point><%= r(-10, 10) %> <%= r(-10, 10) %></point>
+                <point><%= r(-10, 10) %> <%= r(-10, 10) %></point>
+              </points>
+            </polyline>
+          </geometry>
+        </collision>
+
+        <visual name="complex_visual">
+          <geometry>
+            <heightmap>
+              <uri>file://invalid_path</uri>
+              <size><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %></size>
+            </heightmap>
+          </geometry>
+          <material>
+            <ambient><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</ambient>
+            <diffuse><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</diffuse>
+            <specular><%= r(-1, 2) %> <%= r(-1, 2) %> <%= r(-1, 2) %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

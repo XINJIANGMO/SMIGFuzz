@@ -1,0 +1,61 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <model name="strange_model">
+      <link name="strange_link">
+
+        <!-- Unusual Combination: IMU sensor with laser type -->
+        <sensor name="imu_laser" type="imu" gz:type="laser">
+          <update_rate>-50.0</update_rate> <!-- Negative update rate -->
+          <always_on>false</always_on>
+          <gz:laser/>
+        </sensor>
+
+        <!-- Rare Tag: Friction with Custom Sensor -->
+        <sensor name="friction_sensor" type="custom" gz:type="friction">
+          <friction>
+            <ode>
+              <mu>-1.0</mu> <!-- Negative friction coefficient -->
+              <mu2>2.0</mu2>
+            </ode>
+          </friction>
+          <gz:friction/>
+        </sensor>
+
+        <!-- Nonsensical Physics: Gravity as a sensor -->
+        <sensor name="gravity_sensor" type="gravity" gz:type="temperature">
+          <update_rate>random</update_rate> <!-- Non-numeric update rate -->
+          <gravity>10 10 10</gravity>
+          <gz:temperature/>
+        </sensor>
+
+        <!-- Random: Sky sensor with camera type -->
+        <sensor name="sky_camera" type="sky" gz:type="camera">
+          <visualize>true</visualize>
+          <camera>
+            <horizontal_fov>random</horizontal_fov> <!-- Non-numeric FOV -->
+            <image>
+              <width>1280</width>
+              <height>720</height>
+              <format>R8G8B8A8</format>
+            </image>
+          </camera>
+          <gz:camera/>
+        </sensor>
+
+      </link>
+    </model>
+  </world>
+</sdf>

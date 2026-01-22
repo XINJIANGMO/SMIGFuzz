@@ -1,0 +1,90 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the target assertion `DART_ASSERT(myWorld != nullptr);`, we need to cause an issue that results in the failure of loading the world. This could involve providing a malformed physics world or one that causes an error during parsing or initialization. Let's modify the existing SDF XML to poison values that might affect the world initialization:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="air_pressure_sensor">
+    <!-- Intentionally malformed physics element to induce a parsing error -->
+    <physics name="fast" type="ignored">
+      <real_time_factor>-1e308</real_time_factor> <!-- Unreasonably large negative value -->
+    </physics>
+
+    <gz:policies>
+      <include_server_config_plugins>false</include_server_config_plugins>
+    </gz:policies>
+    <plugin
+      filename="gz-sim-air-pressure-system"
+      name="gz::sim::systems::AirPressure">
+    </plugin>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster">
+    </plugin>
+
+    <model name="air_pressure_model">
+      <static>true</static>
+      <pose>4 0 3.0 0 0.0 3.14</pose>
+      <link name="link">
+        <pose>0.05 0.05 0.05 0 0 0</pose>
+        <inertial>
+          <mass>-1e308</mass> <!-- Extreme negative mass -->
+          <inertia>
+            <ixx>nan</ixx> <!-- Non-numeric value -->
+            <iyy>nan</iyy> <!-- Non-numeric value -->
+            <izz>nan</izz> <!-- Non-numeric value -->
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.1</size>
+            </box>
+          </geometry>
+        </visual>
+        <sensor name="air_pressure_sensor" type="air_pressure">
+          <always_on>1</always_on>
+          <update_rate>30</update_rate>
+          <visualize>true</visualize>
+          <air_pressure>
+            <reference_altitude>123</reference_altitude>
+            <pressure>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0</stddev>
+              </noise>
+            </pressure>
+          </air_pressure>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>
+```
+
+### Key Modifications:
+1. **Physics Configuration**: Set `real_time_factor` to a very large negative value (`-1e308`), which is non-physical and could cause issues during engine configuration.
+2. **Mass and Inertia**: Set `mass` to an extremely large negative value (`-1e308`) and `inertia` components to `nan` to challenge the physics engine's ability to handle these values.
+3. **Ensure Valid XML**: The overall structure remains valid XML to avoid simple parsing errors unrelated to inherent world configurations.
+
+These changes aim to disrupt the world creation process, potentially leading to a `nullptr` return when attempting to load the world, thereby triggering the target assertion.

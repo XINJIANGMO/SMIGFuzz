@@ -1,0 +1,22 @@
+<?xml version="1.6" ?>
+<sdf version="1.6">
+  <model name="SAM">
+    <static>false</static>
+    <link name="link">
+      <visual name="visual">
+        <geometry>
+          <mesh>
+            <uri>model://SAM/meshes/SAM.stl</uri>
+          </mesh>
+        </geometry>
+      </visual>
+      <collision name="collision">
+        <geometry>
+          <mesh>
+            <uri>model://SAM/meshes/SAM.stl</uri>
+          </mesh>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

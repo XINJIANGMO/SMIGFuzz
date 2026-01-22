@@ -1,0 +1,46 @@
+
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.6">
+  <world name="default">
+    <model name="poisoned_model">
+      <link name="poisoned_link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </collision>
+        <inertial>
+          <mass>0.0</mass>
+          <inertia>
+            <ixx>0.0</ixx>
+            <iyy>0.0</iyy>
+            <izz>0.0</izz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="poisoned_joint" type="revolute">
+        <parent>world</parent>
+        <child>poisoned_link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>0</lower>
+            <upper>0</upper>
+          </limit>
+        </axis>
+      </joint>
+    </model>
+    <!-- Define a complex scenario to ensure contact resolution is problematic -->
+    <plugin name="contact_simulation" filename="libcontact_plugin.so">
+      <contact>
+        <body_a>poisoned_link</body_a>
+        <body_b>poisoned_link</body_b>
+        <penetration_depth>Infinity</penetration_depth>
+        <contact_count>-1</contact_count>
+      </contact>
+    </plugin>
+  </world>
+</sdf>

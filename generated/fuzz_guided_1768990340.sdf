@@ -1,0 +1,79 @@
+
+<!-- Target Assertion Guided Generation -->
+
+
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="urban_circuit_07_poisoned">
+
+    <physics name="chaos_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>-2.0</real_time_factor>
+      <gravity>0 0 -9.81</gravity>
+    </physics>
+
+    <scene>
+      <ambient>1.0 1.0 1.0 1.0</ambient>
+      <background>0.5 0 0.5 1.0</background>
+    </scene>
+
+    <atmosphere type="adiabatic">
+       <temperature>350</temperature>
+       <temperature_gradient>-1.0</temperature_gradient>
+    </atmosphere>
+
+    <model name="body1">
+      <link name="link1">
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyz>0.0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+    <model name="body2">
+      <link name="link2">
+        <pose>0 0 0 0 0 0</pose>
+        <inertial>
+          <mass>Infinity</mass>
+          <inertia>
+            <ixx>1000000000.0</ixx>
+            <iyy>1000000000.0</iyy>
+            <izz>Infinity</izz>
+            <ixy>1.0e-09</ixy>
+            <ixz>1000000000.0</ixz>
+            <iyz>0.0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+    </model>
+
+    <joint name="joint1" type="revolute">
+      <parent>body1::link1</parent>
+      <child>body2::link2</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1.5708</lower>
+          <upper>1.5708</upper>
+        </limit>
+      </axis>
+    </joint>
+
+  </world>
+</sdf>
+```
+
+**Key Mutation Steps:**
+1. **Remove Excessive Elements**: This simplified version focuses solely on models and joints to ensure invalid dynamics.
+2. **Extreme Values for Inertia and Mass**: Use `nasty_float()` for `body2` model to generate extreme or invalid values, potentially resulting in a `nullptr` for `body2`.
+3. **Maintain Structure**: The XML and ERB structure is preserved with minimal elements to ensure the environment doesn't reject the XML due to unrelated errors.

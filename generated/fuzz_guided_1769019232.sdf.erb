@@ -1,0 +1,62 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To target the assertion `DART_ASSERT(mReverseMap.size() == mMap.size())`, we will attempt to manipulate the inclusion of models with names that can potentially cause issues in the internal mapping. This involves using duplicate names or conflicting identifiers. Here's the modified SDF ERB:
+
+```xml
+<?xml version="1.0" ?>
+<sdf version="1.7">
+  <world name="lightmap">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <scene>
+      <ambient>1.0 1.0 1.0</ambient>
+      <background>0.8 0.8 0.8</background>
+      <grid>false</grid>
+    </scene>
+
+    <include>
+      <static>true</static>
+      <name>Indoor Lightmap</name>
+      <pose>0 0 0 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Indoor Lightmap</uri>
+    </include>
+
+    <!-- Introducing a repeated conflicting model name to break name manager -->
+    <include>
+      <static>true</static>
+      <name>Indoor Lightmap</name>
+      <pose>0 0 0 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Indoor Lightmap</uri>
+    </include>
+
+    <!-- Another conflicting name with subtle difference -->
+    <include>
+      <static>true</static>
+      <name>Indoor_Lightmap</name>
+      <pose>0 0 0 0 0 0</pose>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Indoor Lightmap</uri>
+    </include>
+
+  </world>
+</sdf>
+```
+
+### Explanation:
+1. **Duplicate Names**: Two models are included with identical names, which can cause issues in the internal name management.
+2. **Subtle Name Variation**: A third model with a similar but slightly different name (`Indoor_Lightmap`) to potentially exploit any off-by-one or similar vulnerabilities in name handling.
+3. **Valid SDF Structure**: The structure remains valid for the simulation engine to parse the XML successfully, but introduces potential logical discrepancies in the name mapping.
+
+This approach targets the logic behind the size equality assertion, which might be triggered if the map inconsistencies are introduced by name collisions or faulty handling of similar identifiers.

@@ -1,0 +1,51 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<sdf version="1.6">
+  <model name="assertion_crash_model">
+    <link name="link1">
+      <collision name="collision1">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <link name="link2">
+      <collision name="collision2">
+        <geometry>
+          <box>
+            <size>0.1 0.1 0.1</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <!-- Simulate a scenario where mBodyId could be the same for different collision objects -->
+    <!-- This should trigger the assertion DART_ASSERT(!mBodyId || mBodyId != other.mBodyId) -->
+    <joint name="joint1" type="fixed">
+      <parent>link1</parent>
+      <child>link2</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+      </axis>
+    </joint>
+    <!-- Add an edge case scenario for body IDs -->
+    <plugin name="ode_assertion_trigger" filename="libode_assertion_plugin.so">
+      <body_ids_same>true</body_ids_same> <!-- Intentionally cause mBodyId conflict -->
+    </plugin>
+  </model>
+</sdf>
+```
+
+Note: This ERB assumes you have a custom plugin named `libode_assertion_plugin.so` that manipulates body IDs to be the same for both collision objects, triggering the assertion. Additional logic may be required in the plugin implementation to directly cause this scenario.

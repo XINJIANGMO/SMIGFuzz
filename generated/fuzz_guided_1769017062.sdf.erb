@@ -1,0 +1,94 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="extreme_case_model">
+    <static>false</static>
+    <link name="poison_link">
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+      <inertial>
+        <mass>1e-9</mass> <!-- Extremely small mass -->
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="soft_body_extreme">
+      <gravity>true</gravity>
+      <soft_contact>true</soft_contact>
+      <self_collide>false</self_collide>
+      <collision name="soft_collision">
+        <geometry>
+          <sphere>
+            <radius>0</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <visual name="soft_visual">
+        <geometry>
+          <sphere>
+            <radius>0</radius>
+          </sphere>
+        </geometry>
+      </visual>
+      <inertial>
+        <mass>0</mass> <!-- Zero mass to simulate edge case -->
+        <inertia>
+          <ixx>0</ixx>
+          <iyy>0</iyy>
+          <izz>0</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <soft_joint>
+        <physics>
+          <dart>
+            <softBodyNode>
+              <!-- Intentionally invalid parameters -->
+              <setEllipsoid>
+                <size>-1 -1 -1</size>
+                <nSlices>0</nSlices>
+                <nStacks>0</nStacks>
+                <totalMass>-1</totalMass>
+                <vertexStiffness>NaN</vertexStiffness>
+                <edgeStiffness>NaN</edgeStiffness>
+                <dampingCoeff>NaN</dampingCoeff>
+              </setEllipsoid>
+            </softBodyNode>
+          </dart>
+        </physics>
+      </soft_joint>
+    </link>
+  </model>
+</sdf>

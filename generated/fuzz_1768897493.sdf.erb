@@ -1,0 +1,71 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="mutant_model">
+    <link name="link_mutant">
+      <sensor name="quantum_gravity_sensor" type="<%= choose('camera', 'contact', 'logical') %>">
+        <update_rate><%= nasty_float %></update_rate>
+        <frame_id>quantum_frame</frame_id>
+        <topic>/quantum_state</topic>
+        <camera>
+          <horizontal_fov><%= nasty_float %></horizontal_fov>
+          <image>
+            <width><%= nasty_float %></width>
+            <height><%= nasty_float %></height>
+            <format><%= choose('L8', 'R_FLOAT32', 'DEPTH') %></format>
+          </image>
+          <clip>
+            <near><%= nasty_float %></near>
+            <far><%= nasty_float %></far>
+          </clip>
+          <noise>
+            <type><%= choose('gaussian', 'none', 'salt_and_pepper') %></type>
+            <mean><%= nasty_float %></mean>
+            <stddev><%= nasty_float %></stddev>
+          </noise>
+        </camera>
+        <contact>
+          <collision><%= nasty_float %></collision>
+          <max_contacts><%= choose(1, 100, 'Inf', 'NaN') %></max_contacts>
+        </contact>
+        <logical_camera>
+          <near_clip><%= nasty_float %></near_clip>
+          <far_clip><%= nasty_float %></far_clip>
+          <aspect_ratio><%= nasty_float %></aspect_ratio>
+        </logical_camera>
+      </sensor>
+      <sensor name="fusion_sensor" type="contact">
+        <contact>
+          <collision>-1</collision>
+          <max_contacts><%= r(-100, 100) %></max_contacts>
+        </contact>
+        <noise>
+          <type><%= choose('gaussian', 'none', 'salt_and_pepper') %></type>
+          <mean><%= nasty_float %></mean>
+          <stddev><%= nasty_float %></stddev>
+        </noise>
+      </sensor>
+    </link>
+  </model>
+</sdf>

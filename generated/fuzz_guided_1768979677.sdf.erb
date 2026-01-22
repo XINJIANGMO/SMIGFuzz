@@ -1,0 +1,103 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [Float::NAN, Float::INFINITY, -Float::INFINITY, 1.0e308, -1.0e308].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<!--
+  Modified to trigger NaN in friction case.
+-->
+<sdf version="1.6">
+  <world name="shapes">
+    <physics name="1ms" type="ignored">
+      <max_step_size>1e-9</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands">
+    </plugin>
+
+    <model name="pendulum">
+      <pose>0 0 0.5 1.57 0 0</pose>
+      <link name="link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </cylinder>
+          </geometry>
+        </visual>
+      </link>
+
+      <joint name="world_joint" type="revolute">
+        <pose>0 0 0.25 0 0 0</pose>
+        <parent>world</parent>
+        <child>link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1.57</lower>
+            <upper>1.57</upper>
+          </limit>
+          <dynamics>
+            <damping><%= nasty_float %></damping>
+            <friction><%= nasty_float %></friction>
+          </dynamics>
+        </axis>
+      </joint>
+    </model>
+  </world>
+</sdf>
+``` 
+
+**Explanation:**
+- **nasty_float**: This function has been redefined to include NaN, Infinity, and large extreme values which could cause the assertion related to NaN to fail.
+- **Inertia and Mass**: Modifying these values to include potentially problematic floating points, like NaN and Infinity.
+- **Collision and Visual Geometry**: Similarly modified to potentially extreme values to provoke unusual physical calculations.
+- **Joint Dynamics**: Introduced the possibility for damping and friction to be set to extreme values, including potential NaNs.
+- **General Structure**: Maintained valid SDF XML structure while focusing on poisoning specific values that affect physics calculations.

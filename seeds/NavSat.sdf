@@ -1,0 +1,33 @@
+<sdf version="1.7">
+  <model name="example_model">
+    <static>true</static>
+    <pose>0 0 0 0 0 0</pose>
+    <link name="link">
+      <pose>0 0 0.5 0 0 0</pose>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <plugin name="gps_plugin" filename="libGpsPlugin.so">
+      <header>example_header</header>
+      <latitude_deg>34.0219</latitude_deg>
+      <longitude_deg>-118.4814</longitude_deg>
+      <altitude>50.0</altitude>
+      <velocity_east>0.0</velocity_east>
+      <velocity_north>0.0</velocity_north>
+      <velocity_up>0.0</velocity_up>
+      <frame_id>world</frame_id>
+    </plugin>
+  </model>
+</sdf>

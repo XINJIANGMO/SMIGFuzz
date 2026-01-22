@@ -1,0 +1,127 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY, -Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="chaotic_experiment">
+    <physics name="bizarre_physics" type="nonsense">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+      <ode>
+        <solver_type>choose('pgs', 'quick', 'fast')</solver_type>
+        <cfm>NaN</cfm>
+        <erp><%= nasty_float %></erp>
+      </ode>
+    </physics>
+
+    <light type="spot" name="random_beam">
+      <pose>0 0 <%= nasty_float %> 0 0 0</pose>
+      <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+      <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= nasty_float %></constant>
+        <linear><%= nasty_float %></linear>
+        <quadratic><%= nasty_float %></quadratic>
+      </attenuation>
+      <direction><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></direction>
+    </light>
+
+    <model name="misfit_model">
+      <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %></pose>
+      <link name="misfit_link">
+        <inertial>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <ixy><%= nasty_float %></ixy>
+            <ixz><%= nasty_float %></ixz>
+            <iyy><%= nasty_float %></iyy>
+            <iyz><%= nasty_float %></iyz>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="misfit_collision">
+          <geometry>
+            <choose('plane', 'box', 'sphere', 'cylinder')>
+              <size>choose('0 0', 'Inf Inf Inf', 'NaN NaN NaN')</size>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </choose>
+          </geometry>
+        </collision>
+
+        <visual name="misfit_visual">
+          <geometry>
+            <choose('plane', 'box', 'sphere', 'cylinder')>
+              <size>choose('0 0', 'Inf Inf Inf', 'NaN NaN NaN')</size>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+            </choose>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="strange_structure">
+      <pose>choose('0 0 0 0 0 0', '<%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %> <%= nasty_float %>')</pose>
+      <link name="strange_link">
+        <velocity_decay>
+          <linear><%= nasty_float %></linear>
+          <angular><%= nasty_float %></angular>
+        </velocity_decay>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+        </inertial>
+        <collision name="strange_collision">
+          <geometry>
+            <choose('plane', 'sphere', 'cylinder')>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </choose>
+          </geometry>
+        </collision>
+        <visual name="strange_visual">
+          <geometry>
+            <choose('plane', 'sphere', 'cylinder')>
+              <radius><%= nasty_float %></radius>
+              <length><%= nasty_float %></length>
+              <size><%= nasty_float %> <%= nasty_float %></size>
+            </choose>
+          </geometry>
+          <material>
+            <ambient><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</ambient>
+            <diffuse><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</diffuse>
+            <specular><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+  </world>
+</sdf>

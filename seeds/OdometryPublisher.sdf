@@ -1,0 +1,46 @@
+<sdf version="1.6">
+  <model name="example_model">
+    <pose>0 0 0 0 0 0</pose>
+    <link name="example_link">
+      <pose>1 0 0 0 0 0</pose>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.5</mu>
+              <mu2>0.5</mu2>
+            </ode>
+          </friction>
+        </surface>
+      </collision>
+      <visual name="visual">
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+        <material>
+          <script>
+            <uri>file://media/materials/scripts/gazebo.material</uri>
+            <name>Gazebo/Red</name>
+          </script>
+        </material>
+      </visual>
+      <sensor name="imu_sensor" type="imu">
+        <pose>0 0 0 0 0 0</pose>
+        <imu>
+          <topic>example/imu</topic>
+        </imu>
+      </sensor>
+      <plugin name="example_plugin" filename="libexample_plugin.so">
+        <header>example_header</header>
+        <pose>0 0 0 0 0 0</pose>
+      </plugin>
+    </link>
+  </model>
+</sdf>

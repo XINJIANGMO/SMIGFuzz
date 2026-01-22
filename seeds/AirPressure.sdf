@@ -1,0 +1,41 @@
+<sdf version="1.6">
+  <world name="default_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="example_model">
+      <static>true</static>
+      <link name="link">
+        <sensor name="barometer_sensor" type="altimeter">
+          <plugin name="BarometerPlugin" filename="libBarometerPlugin.so">
+            <header>
+              <frame_id>world</frame_id>
+              <stamp>0.0</stamp>
+            </header>
+            <reference_altitude>100.0</reference_altitude>
+            <pressure_noise>
+              <mean>0.0</mean>
+              <stddev>0.01</stddev>
+            </pressure_noise>
+          </plugin>
+          <altimeter>
+            <vertical_reference>
+              <value>100.0</value>
+            </vertical_reference>
+            <pressure>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.01</stddev>
+              </noise>
+            </pressure>
+          </altimeter>
+        </sensor>
+      </link>
+    </model>
+    <gravity>0 0 -9.81</gravity>
+    <atmosphere type="adiabatic"/>
+  </world>
+</sdf>

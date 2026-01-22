@@ -1,0 +1,159 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="Fortress">
+    <physics name="chaotic_physics" type="simulated">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-unlikely-combo-system" name="gz::sim::systems::UnlikelyCombo">
+      <param1>unexpected</param1>
+      <param2><%= choose('illogical', 'nonsensical', 'unforecasted') %></param2>
+    </plugin>
+    <plugin filename="gz-sim-rare-tags-system" name="gz::sim::systems::RareTags">
+      <mysterious_tag>
+        <strangeness_level><%= r(-5000, 5000) %></strangeness_level>
+        <unknown_phenomenon><%= nasty_float %></unknown_phenomenon>
+      </mysterious_tag>
+    </plugin>
+
+    <scene>
+      <grid>true</grid>
+      <ambient><%= r(0.0, 2.0) %> <%= r(0.0, 2.0) %> <%= r(0.0, 2.0) %></ambient>
+      <shadow_technique><%= choose('no_shadows', 'projected_shadows', 'nonexistent') %></shadow_technique>
+    </scene>
+
+    <spherical_coordinates>
+      <surface_model>MOON_WGS84</surface_model>
+      <world_frame_orientation><%= choose('ENU', 'NED', 'NWU', 'ABC') %></world_frame_orientation>
+      <latitude_deg><%= r(-90, 90) %></latitude_deg>
+      <longitude_deg><%= r(-180, 180) %></longitude_deg>
+      <elevation><%= r(-5000, 10000) %></elevation>
+      <heading_deg><%= r(0, 360) %></heading_deg>
+    </spherical_coordinates>
+
+    <gui>
+      <plugin filename="GzScene3D" name="3D View">
+        <gz-gui>
+          <title>3D Chaos View</title>
+          <property type="bool" key="showTitleBar"><%= choose('true', 'false') %></property>
+          <property type="string" key="state"><%= choose('docked', 'floating', 'submerged') %></property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light><%= r(0.5, 1.5) %> <%= r(0.5, 1.5) %> <%= r(0.5, 1.5) %></ambient_light>
+        <background_color><%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %></background_color>
+        <sky><%= choose('', 'visible', 'hidden') %></sky>
+        <camera_pose><%= r(-50, 50) %> <%= r(-50, 50) %> <%= r(-50, 50) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></camera_pose>
+      </plugin>
+
+      <plugin filename="WorldControl" name="Chaos control">
+        <gz-gui>
+          <title>Chaos control</title>
+          <property type="bool" key="showTitleBar"><%= choose('true', 'false') %></property>
+          <property type="bool" key="resizable"><%= choose('true', 'false') %></property>
+          <property type="double" key="height"><%= r(50, 150) %></property>
+          <property type="double" key="width"><%= r(100, 300) %></property>
+          <property type="double" key="z"><%= r(0, 5) %></property>
+          <property type="string" key="state">floating</property>
+          <anchors target="3D View">
+            <line own="left" target="left"/>
+            <line own="bottom" target="bottom"/>
+          </anchors>
+        </gz-gui>
+
+        <play_pause><%= choose('true', 'false') %></play_pause>
+        <step><%= choose('true', 'false') %></step>
+        <start_paused><%= choose('true', 'false') %></start_paused>
+        <fast_forward><%= choose('true', 'false', 'hyperspeed') %></fast_forward>
+      </plugin>
+
+      <plugin filename="EntityTree" name="Entity forest">
+        <gz-gui>
+          <property type="string" key="state">docked_collapsed</property>
+        </gz-gui>
+      </plugin>
+
+      <plugin filename="ImageDisplay" name="Image Hologram">
+        <gz-gui>
+          <property type="string" key="state">docked_collapsed</property>
+        </gz-gui>
+        <topic><%= choose('galactic/colored_map', 'cosmic/unimaged', 'none') %></topic>
+      </plugin>
+    </gui>
+
+    <light type="omnilight" name="chaos_light">
+      <cast_shadows><%= choose('true', 'false') %></cast_shadows>
+      <pose><%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(-100, 100) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+      <diffuse><%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> 1</diffuse>
+      <specular><%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> 1</specular>
+      <attenuation>
+        <range><%= nasty_float %></range>
+        <constant><%= r(0.0, 1.0) %></constant>
+        <linear><%= r(0.0, 0.1) %></linear>
+        <quadratic><%= r(0.0, 0.01) %></quadratic>
+      </attenuation>
+      <direction><%= r(-1.0, 1.0) %> <%= r(-1.0, 1.0) %> <%= r(-1.0, 1.0) %></direction>
+      <temperature><%= r(1000, 10000) %></temperature>
+    </light>
+
+    <include>
+      <uri>https://fuel.ignitionrobotics.org/1.0/OpenRobotics/models/RandomIsland</uri>
+      <pose><%= r(-50, 50) %> <%= r(-50, 50) %> <%= r(-10, 10) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+    </include>
+
+    <model name="sdf_chaos_examples">
+      <model name="chaos_box">
+        <static><%= choose('true', 'false') %></static>
+        <pose><%= r(-20, 20) %> <%= r(-20, 20) %> <%= r(0, 5) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %> <%= r(-3.14, 3.14) %></pose>
+        <link name="chaos_link">
+          <visual name="visual">
+            <material>
+              <ambient><%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> 1</ambient>
+              <diffuse><%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> 1</diffuse>
+              <specular><%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> <%= r(0.0, 1.0) %> 1</specular>
+            </material>
+            <geometry>
+              <box>
+                <size><%= r(0.1, 5.0) %> <%= r(0.1, 5.0) %> <%= r(0.1, 5.0) %></size>
+              </box>
+            </geometry>
+          </visual>
+          <collision name="collision">
+            <geometry>
+              <box>
+                <size><%= r(0.1, 5.0) %> <%= r(0.1, 5.0) %> <%= r(0.1, 5.0) %></size>
+              </box>
+            </geometry>
+            <contact_coefficient><%= nasty_float %></contact_coefficient>
+          </collision>
+        </link>
+      </model>
+    </model>
+
+  </world>
+</sdf>

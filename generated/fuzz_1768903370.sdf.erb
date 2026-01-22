@@ -1,0 +1,112 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+def nasty_float
+  [rand(-10.0..10.0), rand(-100.0..100.0)].sample
+end
+
+def r
+  rand(0.0..1.0)
+end
+
+def choose(*options)
+  options.sample
+end
+
+output = <<-XML
+<sdf version="1.6">
+  <world name="urban_circuit_05_modified">
+
+    <physics name="impossible_physics" type="ode">
+      <!-- Introducing chaotic physics parameters -->
+      <gravity>#{nasty_float} #{nasty_float} #{nasty_float}</gravity>
+      <magnetic_field>#{nasty_float} #{nasty_float} #{nasty_float}</magnetic_field>
+      <max_step_size>#{nasty_float}</max_step_size>
+      <real_time_factor>#{r > 0.5 ? -r : r}</real_time_factor>
+    </physics>
+
+    <scene>
+      <ambient>#{nasty_float} #{nasty_float} #{nasty_float} #{r}</ambient>
+      <background>#{nasty_float} #{nasty_float} #{nasty_float} #{r}</background>
+      <grid>#{choose('true', 'false')}</grid>
+      <origin_visual>#{choose('true', 'false')}</origin_visual>
+    </scene>
+
+    <atmosphere type="adiabatic">
+      <temperature>#{rand(200..300)}</temperature>
+      <temperature_gradient>#{nasty_float}</temperature_gradient>
+    </atmosphere>
+
+    <!-- Random include to test unexpected behaviors -->
+    <include>
+      <static>#{choose('true', 'false')}</static>
+      <name>chaos_area</name>
+      <pose>#{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float}</pose>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Random Model</uri>
+    </include>
+
+    <!-- Introducing a nonsensical geometry -->
+    <include>
+      <name>weird_geometry</name>
+      <pose>#{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float} #{nasty_float}</pose>
+      <geometry>
+        <box>
+          <size>#{nasty_float} #{nasty_float} #{nasty_float}</size>
+        </box>
+      </geometry>
+      <uri>https://fuel.gzrobotics.org/1.0/OpenRobotics/models/Urban Bend Left Lights</uri>
+    </include>
+
+    <wind>
+      <linear_velocity>#{nasty_float} #{nasty_float} #{nasty_float}</linear_velocity>
+    </wind>
+
+    <!-- Plugin with chaotic parameters -->
+    <plugin name="gz::sim::systems::WindEffects" filename="gz-sim-wind-effects-system.so">
+      <horizontal>
+        <magnitude>
+          <time_for_rise>#{rand(1..100)}</time_for_rise>
+          <sin>
+            <amplitude_percent>#{nasty_float}</amplitude_percent>
+            <period>#{nasty_float}</period>
+          </sin>
+          <noise type="gaussian">
+            <mean>#{nasty_float}</mean>
+            <stddev>#{nasty_float}</stddev>
+          </noise>
+        </magnitude>
+        <direction>
+          <time_for_rise>#{rand(1..100)}</time_for_rise>
+          <sin>
+            <amplitude>#{nasty_float}</amplitude>
+            <period>#{nasty_float}</period>
+          </sin>
+          <noise type="gaussian">
+            <mean>#{nasty_float}</mean>
+            <stddev>#{nasty_float}</stddev>
+          </noise>
+        </direction>
+      </horizontal>
+      <vertical>
+        <noise type="gaussian">
+          <mean>#{nasty_float}</mean>
+          <stddev>#{nasty_float}</stddev>
+        </noise>
+      </vertical>
+    </plugin>
+  </world>
+</sdf>
+XML
+
+print output
+%>

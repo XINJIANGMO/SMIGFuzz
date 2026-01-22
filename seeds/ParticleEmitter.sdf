@@ -1,0 +1,60 @@
+<sdf version="1.6">
+  <world name="example_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="particle_emitter_model">
+      <static>false</static>
+      <link name="emitter_link">
+        <pose>0 0 1 0 0 0</pose>
+        <collision name="emitter_collision">
+          <geometry>
+            <sphere>
+              <radius>0.1</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="emitter_visual">
+          <geometry>
+            <sphere>
+              <radius>0.1</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Red</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+      <plugin name="particle_emitter_plugin" filename="libParticleEmitterPlugin.so">
+        <header>
+          <seq>1</seq>
+          <stamp>
+            <secs>0</secs>
+            <nsecs>0</nsecs>
+          </stamp>
+          <frame_id>world</frame_id>
+        </header>
+        <particle_emitter>
+          <type>point</type>
+          <rate>50</rate>
+          <duration>5</duration>
+          <min_velocity>0.5</min_velocity>
+          <max_velocity>1.5</max_velocity>
+          <scale>0.05</scale>
+          <color>
+            <r>0.1</r>
+            <g>0.7</g>
+            <b>0.9</b>
+            <a>1.0</a>
+          </color>
+        </particle_emitter>
+      </plugin>
+    </model>
+  </world>
+</sdf>

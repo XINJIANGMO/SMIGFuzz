@@ -1,0 +1,117 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -0.0, -1.0, -9999.9, 1.0e9, 1.0e-320, 1e308, Float::NAN, Float::INFINITY, -Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="buoyancy_complex_test">
+
+    <physics name="complex_ode" type="ode">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-buoyancy-system" name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density><%= nasty_float %></default_density>
+        <% 20.times do |i| %>
+          <density_change>
+            <above_depth><%= nasty_float %></above_depth>
+            <density><%= nasty_float %></density>
+          </density_change>
+        <% end %>
+      </graded_buoyancy>
+    </plugin>
+
+    <% 20.times do |i| %>
+      <model name="nested_model_<%= i %>">
+        <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+        <link name="link_<%= i %>">
+          <inertial>
+            <mass><%= nasty_float %></mass>
+            <inertia>
+              <ixx><%= nasty_float %></ixx>
+              <ixy><%= nasty_float %></ixy>
+              <ixz><%= nasty_float %></ixz>
+              <iyy><%= nasty_float %></iyy>
+              <iyz><%= nasty_float %></iyz>
+              <izz><%= nasty_float %></izz>
+            </inertia>
+          </inertial>
+          <% 2.times do %>
+            <visual name="visual_<%= r(1, 1000) %>">
+              <geometry>
+                <% choose(:box, :cylinder, :sphere) do |shape| %>
+                  <<%= shape %>>
+                    <% if shape == :box %>
+                      <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+                    <% elsif shape == :sphere %>
+                      <radius><%= nasty_float %></radius>
+                    <% else %>
+                      <radius><%= nasty_float %></radius>
+                      <length><%= nasty_float %></length>
+                    <% end %>
+                  </<%= shape %>>
+                <% end %>
+              </geometry>
+            </visual>
+            <collision name="collision_<%= r(1, 1000) %>">
+              <geometry>
+                <% choose(:box, :cylinder, :sphere) do |shape| %>
+                  <<%= shape %>>
+                    <% if shape == :box %>
+                      <size><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></size>
+                    <% elsif shape == :sphere %>
+                      <radius><%= nasty_float %></radius>
+                    <% else %>
+                      <radius><%= nasty_float %></radius>
+                      <length><%= nasty_float %></length>
+                    <% end %>
+                  </<%= shape %>>
+                <% end %>
+              </geometry>
+            </collision>
+          <% end %>
+        </link>
+
+        <% if i < 19 %>
+          <model name="nested_child_<%= i %>">
+            <pose><%= nasty_float %> <%= nasty_float %> <%= nasty_float %> 0 0 0</pose>
+            <link name="link_child_<%= i %>">
+              <inertial>
+                <mass><%= nasty_float %></mass>
+                <inertia>
+                  <ixx><%= nasty_float %></ixx>
+                  <ixy><%= nasty_float %></ixy>
+                  <ixz><%= nasty_float %></ixz>
+                  <iyy><%= nasty_float %></iyy>
+                  <iyz><%= nasty_float %></iyz>
+                  <izz><%= nasty_float %></izz>
+                </inertia>
+              </inertial>
+            </link>
+          </model>
+        <% end %>
+      </model>
+    <% end %>
+
+  </world>
+</sdf>

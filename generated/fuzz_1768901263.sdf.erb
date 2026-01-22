@@ -1,0 +1,83 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+   <world name="chaotic_world">
+
+      <actor name="actor_chaos">
+         <!-- Unusual pose with extreme rotation values -->
+         <pose>100 -100 1000 3.14 6.28 9.42</pose>
+
+         <!-- Combine an animation with plugins that typically aren't together -->
+         <animation name="teleport_dance">
+            <filename>teleport_walk.dae</filename>
+            <interpolate_x>true</interpolate_x>
+            <scale>10</scale>
+         </animation>
+
+         <!-- Rare usage of sensors on an actor -->
+         <sensor type="logical_camera" name="nonsense_camera">
+            <always_on>true</always_on>
+            <update_rate>0.0</update_rate>
+            <pose>0 0 0 0 0 0</pose>
+            <visualize>false</visualize>
+            <logical_camera>
+               <near>0.01</near>
+               <far>1000</far>
+               <horizontal_fov>3.14159</horizontal_fov>
+               <aspect_ratio>2</aspect_ratio>
+            </logical_camera>
+         </sensor>
+
+         <!-- Plugin with random nonsense parameter -->
+         <plugin name="random_movement" filename="librandom_movement.so">
+            <nonsense_param>42</nonsense_param>
+            <speed>-1</speed> <!-- Negative speed to confuse motion -->
+            <direction>upwards</direction>
+         </plugin>
+      </actor>
+
+      <!-- Include a model with rare parameters -->
+      <model name="model_chaos">
+         <pose>0 0 0 0 0 0</pose>
+         <link name="link_chaos">
+            <inertial>
+               <mass>-10</mass> <!-- Negative mass -->
+               <inertia>
+                  <ixx>0.1</ixx>
+                  <iyy>0.1</iyy>
+                  <izz>0.1</izz>
+               </inertia>
+            </inertial>
+            <collision name="collision_chaos">
+               <geometry>
+                  <box>
+                     <size>1 1 1</size>
+                  </box>
+               </geometry>
+            </collision>
+            <visual name="visual_chaos">
+               <geometry>
+                  <sphere>
+                     <radius>1</radius>
+                  </sphere>
+               </geometry>
+            </visual>
+         </link>
+         <plugin name="gravity_negator" filename="libgravity_negator.so">
+            <invert_gravity>true</invert_gravity>
+         </plugin>
+      </model>
+
+   </world>
+</sdf>

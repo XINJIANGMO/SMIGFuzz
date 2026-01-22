@@ -1,0 +1,28 @@
+Reason: Exit Code 134
+
+Logs:
+
+[1;33mWarning [Box.cc:86][0m Value of <size> is negative. Using default value of 1, 1, 1.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (0,0): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (1,1): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:233][0m [Inertia::verifyMoment] Invalid entry for (2,2): 0. Value should be positive and greater than zero.
+[1;33mWarning [Inertia.cpp:149][0m [Inertia::setMoment] Passing in an invalid moment of inertia matrix. Results might not by physically accurate or meaningful.
+[1;33mWarning [BodyNode.cpp:501][0m [BodyNode] A negative or zero mass [0] is set to BodyNode [extreme_link], which can cause invalid physical behavior or segfault. Consider setting positive value instead.
+(2026-01-19 21:29:10.716) [error] [BaseVisual.hh:182] Unable to set pose of a node: non-finite (nan, inf) values detected.
+(2026-01-19 21:29:10.727) [error] [BaseVisual.hh:182] Unable to set pose of a node: non-finite (nan, inf) values detected.
+gz sim -r -s --iterations 2000 generated/fuzz_1768829347.sdf: ./OgreMain/include/Math/Array/SSE2/Single/OgreMathlibSSE2.h:142: static Ogre::ArrayReal Ogre::MathlibSSE2::Cmov4(Ogre::ArrayReal, Ogre::ArrayReal, Ogre::ArrayMaskR): Assertion `_mm_movemask_ps( _mm_cmpeq_ps( newNan1, newNan1 ) ) == 0x0f && _mm_movemask_ps( _mm_cmpeq_ps( newNan2, newNan2 ) ) == 0x0f && "Passing +/- Infinity values to CMov4"' failed.
+Stack trace (most recent call last) in thread 1200101:
+#11   Object "[0xffffffffffffffff]", at 0xffffffffffffffff, in 
+#10   Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272d29c6b, in 
+#9    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272c9caa3, in 
+#8    Object "/usr/lib/x86_64-linux-gnu/OGRE-2.3/libOgreNextMain.so.2.3.1", at 0x77a23953d5e9, in 
+#7    Object "/usr/lib/x86_64-linux-gnu/OGRE-2.3/libOgreNextMain.so.2.3.1", at 0x77a2395394a1, in Ogre::SceneManager::_updateWorkerThread(Ogre::ThreadHandle*)
+#6    Object "/usr/lib/x86_64-linux-gnu/OGRE-2.3/libOgreNextMain.so.2.3.1", at 0x77a23952c178, in Ogre::SceneManager::updateAllTransformsThread(Ogre::UpdateTransformRequest const&, unsigned long)
+#5    Object "/usr/lib/x86_64-linux-gnu/OGRE-2.3/libOgreNextMain.so.2.3.1", at 0x77a239498f0a, in Ogre::Node::updateAllTransforms(unsigned long, Ogre::Transform)
+#4    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272c3b516, in __assert_fail
+#3    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272c2881a, in 
+#2    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272c288fe, in abort
+#1    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272c4527d, in gsignal
+#0    Object "/lib/x86_64-linux-gnu/libc.so.6", at 0x77a272c9eb2c, in pthread_kill
+Aborted (Signal sent by tkill() 1199981 1000)
+Aborted (core dumped)

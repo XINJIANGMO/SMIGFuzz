@@ -1,0 +1,121 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To target the assertion `DART_ASSERT(mElbowJoint);`, it's evident that we need to ensure that the `mElbowJoint` becomes `nullptr`, effectively nullifying the joint reference. This can be done by ensuring that the joint named for an elbow does not exist in the model. Given that the assertion checks the presence of `mElbowJoint`, we should modify the seed to potentially break or remove the elbow joint so that it cannot be properly instantiated or recognized.
+
+Here's the modified ERB code:
+
+```erb
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version='1.0'?>
+<sdf version='1.7'>
+  <model name='subscale_model'>
+    <!-- Potentially invalid pose to induce failures -->
+    <pose> 0 0 0 0 0 1.57 </pose>
+    
+    <!-- Remove the definition of what might be an 'elbow' joint  -->
+    
+    <link name='fuselage'>
+      <inertial>
+        <mass><%= nasty_float() %></mass>
+        <inertia>
+          <iyy><%= nasty_float() %></iyy>
+          <ixy><%= nasty_float() %></ixy>
+          <ixx><%= nasty_float() %></ixx>
+          <ixz><%= nasty_float() %></ixz>
+          <iyz><%= nasty_float() %></iyz>
+          <izz><%= nasty_float() %></izz>
+        </inertia>
+        <pose><%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> -0 <%= r(-1e5, 1e5) %></pose>
+      </inertial>
+      <pose>0.010625 -0.006549 0 0 -0 0</pose>
+    </link>
+
+    <!-- Define a new link to simulate missing elbow joint -->
+    <link name='pseudo_elbow'>
+      <inertial>
+        <mass><%= nasty_float() %></mass>
+        <inertia>
+          <ixx><%= nasty_float() %></ixx>
+          <ixy><%= nasty_float() %></ixy>
+          <ixz><%= nasty_float() %></ixz>
+          <iyy><%= nasty_float() %></iyy>
+          <iyz><%= nasty_float() %></iyz>
+          <izz><%= nasty_float() %></izz>
+        </inertia>
+        <pose><%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> 0 -0 0</pose>
+      </inertial>
+    </link>
+    
+    <!-- At this point, adding any reference to an elbow joint which doesn't exist, should trigger the assertion -->
+    
+    <joint name='invalid_elbow_joint' type='revolute'>
+      <parent>pseudo_elbow</parent>
+      <child>non_existent_part</child>
+      <pose>50 31 14.8 0 <%= r(-1e5, 1e5) %> 0</pose>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <limit>
+          <lower><%= choose(-1e5, 1e5) %></lower>
+          <upper><%= choose(-1e5, 1e5) %></upper>
+          <velocity><%= nasty_float() %></velocity>
+          <effort><%= nasty_float() %></effort>
+        </limit>
+      </axis>
+    </joint>
+
+    <!-- Define other parts and joints normally -->
+    
+    <link name='right_wing'>
+      <inertial>
+        <mass><%= nasty_float() %></mass>
+        <inertia>
+          <ixx><%= nasty_float() %></ixx>
+          <ixy><%= choose(-241, 241) %></ixy>
+          <ixz><%= choose(-485, 485) %></ixz>
+          <iyy><%= choose(-9025, 9025) %></iyy>
+          <iyz><%= nasty_float() %></iyz>
+          <izz><%= choose(-9810, 9810) %></izz>
+        </inertia>
+        <pose><%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> <%= r(-1e5, 1e5) %> 0 -0 0</pose>
+      </inertial>
+    </link>
+
+    <!-- Omitting visualization and collision details for brevity -->
+    <!-- If needed for assertion testing, these can be included similarly with corrupted values -->
+
+    <static><%= choose(-1, 2) %></static>
+    <allow_auto_disable><%= choose(-1, 2) %></allow_auto_disable>
+  </model>
+</sdf>
+```
+
+### Explanation:
+1. **Joint Modification/Removal**: The primary modification involves creating a joint (`invalid_elbow_joint`) that is set up to reference non-existent parts. By doing this, we ensure the `elbowjoint` cannot properly exist, which should lead to a `nullptr` condition for `mElbowJoint`.
+
+2. **Fuselage and Links**: The existing links are retained, but unnecessary parts, such as complex visuals and collisions, are omitted for focus and brevity.
+
+3. **Handling Assertions**: The focus is purely on breaking the joint reference, so other elements like `inertial` details are adjusted to ensure they don't interfere with or obscure joint-related assertions.
+
+This approach attempts to directly target the assertion without complicating other potential assertion paths.

@@ -1,0 +1,91 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="chaotic_world">
+    <physics name="unpredictable_physics" type="choose(ode, bullet)">
+      <max_step_size><%= nasty_float %></max_step_size>
+      <real_time_factor><%= nasty_float %></real_time_factor>
+    </physics>
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+    <plugin
+      filename="gz-sim-lidar-system"
+      name="gz::sim::systems::Lidar">
+    </plugin>
+    <plugin
+      filename="gz-sim-magnetic-field-system"
+      name="gz::sim::systems::MagneticField">
+    </plugin>
+
+    <model name="floating_island">
+      <static>false</static>
+      <link name="floating_link">
+        <pose><%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(-10, 10) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+        <inertial>
+          <mass><%= nasty_float %></mass>
+          <inertia>
+            <ixx><%= nasty_float %></ixx>
+            <iyy><%= nasty_float %></iyy>
+            <izz><%= nasty_float %></izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <sphere>
+              <radius><%= r(0, 5) %></radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius><%= r(1, 5) %></radius>
+              <length><%= r(1, 10) %></length>
+            </cylinder>
+          </geometry>
+          <material>
+            <ambient><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</ambient>
+            <diffuse><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</diffuse>
+            <specular><%= r(0, 1) %> <%= r(0, 1) %> <%= r(0, 1) %> 1</specular>
+          </material>
+        </visual>
+        <sensor name="chaotic_sensor" type="choose(lidar, camera, imu)">
+          <pose><%= r(-5, 5) %> <%= r(-5, 5) %> <%= r(-5, 5) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %> <%= r(0, 3.14) %></pose>
+          <always_on>choose(0, 1)</always_on>
+          <update_rate><%= r(0, 100) %></update_rate>
+          <visualize>choose(true, false)</visualize>
+        </sensor>
+      </link>
+
+      <plugin
+        filename="gz-sim-wind-system"
+        name="gz::sim::systems::Wind">
+        <force><%= nasty_float %> <%= nasty_float %> <%= nasty_float %></force>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

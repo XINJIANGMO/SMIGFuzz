@@ -1,0 +1,66 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+
+<!-- A world with a body with a fully populated added mass matrix designed to test edge cases. -->
+
+<sdf version="1.6">
+  <world name="added_mass">
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics">
+    </plugin>
+
+    <gravity>0 0 0</gravity>
+
+    <model name="body">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>-1.0</mass>
+          <inertia>
+            <ixx>0</ixx>
+            <ixy>1e9</ixy>
+            <ixz>-1e9</ixz>
+            <iyy>0</iyy>
+            <iyz>NaN</iyz>
+            <izz>Inf</izz>
+          </inertia>
+          <fluid_added_mass>
+            <xx>1e308</xx>
+            <xy>-1e308</xy>
+            <xz>NaN</xz>
+            <xp>Inf</xp>
+            <xq>0.0001</xq>
+            <xr>-0.0001</xr>
+            <yy>0</yy>
+            <yz>0</yz>
+            <yp>0</yp>
+            <yq>0</yq>
+            <yr>0</yr>
+            <zz>-1e-9</zz>
+            <zp>1e-9</zp>
+            <zq>1e9</zq>
+            <zr>-1e9</zr>
+            <pp>NaN</pp>
+            <pq>Inf</pq>
+            <pr>-Inf</pr>
+            <qq>0</qq>
+            <qr>0</qr>
+            <rr>0</rr>
+          </fluid_added_mass>
+        </inertial>
+      </link>
+    </model>
+  </world>
+</sdf>

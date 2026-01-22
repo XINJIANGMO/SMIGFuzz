@@ -1,0 +1,67 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+    <world name="world_test">
+        <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics">
+            <max_step_size>0.0001</max_step_size>
+            <real_time_factor>2.0</real_time_factor>
+        </plugin>
+        <plugin filename="gz-sim-forcetorque-system" name="gz::sim::systems::ForceTorque"/>
+
+        <model name="model_test">
+            <link name="link_test_1">
+                <inertial>
+                    <mass>-1.0</mass>
+                    <inertia>
+                        <ixx>-0.04</ixx>
+                        <iyy>0.0</iyy>
+                        <izz>0.0</izz>
+                    </inertia>
+                </inertial>
+            </link>
+
+            <link name="link_test_2">
+                <sensor type="camera" name="eye_of_sauron">
+                    <camera>
+                        <horizontal_fov>6.28</horizontal_fov>
+                        <image>
+                            <width>1920</width>
+                            <height>1080</height>
+                        </image>
+                    </camera>
+                    <always_on>true</always_on>
+                    <update_rate>0.0</update_rate>
+                </sensor>
+            </link>
+
+            <joint name="joint_test" type="universal">
+                <parent>link_test_1</parent>
+                <child>link_test_2</child>
+                <pose>1e3 1e3 1e3 0 0 0</pose>
+                <axis>
+                    <xyz>1 0 0</xyz>
+                </axis>
+                <axis2>
+                    <xyz>0 1 0</xyz>
+                </axis2>
+
+                <sensor type="force_torque" name="sensor_test">
+                    <pose>0 1 0 0 5 0</pose>
+                    <topic>sensor_topic_test</topic>
+                    <update_rate>1000000</update_rate>
+                </sensor>
+            </joint>
+        </model>
+    </world>
+</sdf>

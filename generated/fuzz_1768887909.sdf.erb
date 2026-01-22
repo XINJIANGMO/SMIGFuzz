@@ -1,0 +1,64 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<sdf version="1.6">
+  <world name="default_world">
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <model name="simple_model">
+      <!-- Introduced impossible physical parameter: negative mass -->
+      <static>false</static>
+      <link name="link">
+        <inertial>
+          <mass>-1.0</mass> <!-- Negative mass is not physically feasible -->
+          <inertia>
+            <!-- Introducing non-positive definite inertia tensor -->
+            <ixx>-0.1</ixx>
+            <ixy>0.0</ixy>
+            <ixz>0.0</ixz>
+            <iyy>0.0</iyy>
+            <iyz>0.0</iyz>
+            <izz>-0.1</izz> <!-- Negative diagonal elements make the tensor invalid -->
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.0 1.0 1e308</size> <!-- Extremely large size may cause numerical instability -->
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.0 1.0 1e-320</size> <!-- Extremely small size may cause rendering issues -->
+            </box>
+          </geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Red</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <physics type="ode">
+      <!-- Introducing conflicting gravity vector -->
+      <gravity>NaN NaN NaN</gravity> <!-- Use of NaN in gravity vector -->
+    </physics>
+  </world>
+</sdf>

@@ -1,0 +1,93 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To trigger the assertion failure related to `mImplicitPi = getMass() - getMass() * getMass() * mImplicitPsi`, we need to manipulate the physical parameters such that calculations involving `mImplicitPi` result in NaNs. This requires the mass or damping coefficients to be set to extreme values that cause division by zero or invalid operations.
+
+Here is the modified ERB template:
+
+```xml
+<sdf version="1.8">
+  <world name="default">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"></plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"></plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"></plugin>
+    <light name="sun" type="directional"/>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>100 100</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="nan_trigger">
+      <link name="link">
+        <inertial>
+          <mass>0.0</mass> <!-- Mass set to zero to cause division by zero -->
+          <inertia>
+            <ixx>0.0</ixx>
+            <iyy>0.0</iyy>
+            <izz>0.0</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+      <plugin filename="build/libVertexSpringStiffnessNan.so" name="custom_plugin::VertexSpringStiffnessNan">
+        <damping_coefficient>NaN</damping_coefficient> <!-- Explicitly setting NaN -->
+        <vertex_spring_stiffness>NaN</vertex_spring_stiffness> <!-- Explicitly setting NaN -->
+      </plugin>
+    </model>
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Simple Arm</uri>
+      <plugin filename="build/libJointPositionRandomizer.so" name="reset_plugin::JointPositionRandomizer"/>
+    </include>
+  </world>
+</sdf>
+```
+
+### Explanation:
+- **Mass**: Set to `0.0` to lead to `1.0 / mass` yielding infinity, which could propagate NaNs in subsequent calculations.
+- **Inertia**: Set all inertia matrix values to `0.0` to ensure any derived calculations do not stabilize the system inadvertently.
+- **Spring and Damping Coefficients**: Explicitly set to `NaN` via a custom plugin. These values propagate through `mImplicitPsi` computation.
+
+This configuration should trigger the division by zero and NaN propagation through the calculations, crashing the simulation from the assertion failure. Ensure custom plugins correctly set extreme values or NaNs if necessary.

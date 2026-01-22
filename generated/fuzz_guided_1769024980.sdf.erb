@@ -1,0 +1,113 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+To specifically target and trigger the `DART_ASSERT(0)` assertion located at line 550 in the `dart/dart/constraint/contact_constraint.cpp` file, the goal is to create a scenario where both colliding bodies are not reactive. Based on the provided context, it seems like the assertion is triggered when both `mBodyNodeA` and `mBodyNodeB` are non-reactive. This typically involves manipulating conditions or parameters that determine a body node's reactivity.
+
+In this scenario, I will modify the SDF seed to create two models where neither link is reactive. This may involve setting the mass and inertia values to zero or negative, as non-reactive typically means the body doesn't respond to forces and impulses. Also, ensure the maximum step size and other properties promote a non-reactive environment.
+
+Here's the modified ERB seed:
+
+```erb
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 新增：生成极端的浮点数 (NaN, Inf, 极小, 极大)
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+
+<?xml version='1.0'?>
+<sdf version='1.6'>
+  <world name='default'>
+    <physics name="stress_test" type="ode">
+      <real_time_update_rate>0</real_time_update_rate>
+      <max_step_size>1e-308</max_step_size>
+      <gravity>0 0 -9.8</gravity>
+    </physics>
+
+    <plugin filename='gz-sim-scene-broadcaster-system'
+            name='gz::sim::systems::SceneBroadcaster'>
+    </plugin>
+    <plugin
+      filename='gz-sim-log-system'
+      name='gz::sim::systems::LogPlayback'>
+    </plugin>
+
+    <model name='non_reactive_model1'>
+      <pose>0 0 0 0 0 0</pose>
+      <link name='link0'>
+        <inertial>
+          <mass>0</mass> <!-- Non-reactive due to zero mass -->
+          <inertia>
+            <ixx>0</ixx>
+            <iyy>0</iyy>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <collision name='collision0'>
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name='visual0'>
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name='non_reactive_model2'>
+      <pose>0 0 0 0 0 0</pose>
+      <link name='link1'>
+        <inertial>
+          <mass>-1.0</mass> <!-- Non-reactive due to negative mass -->
+          <inertia>
+            <ixx>0</ixx>
+            <iyy>0</iyy>
+            <izz>0</izz>
+          </inertia>
+        </inertial>
+        <collision name='collision1'>
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name='visual1'>
+          <geometry>
+            <box>
+              <size>0 0 0</size>
+            </box>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
+```
+
+### Explanation:
+- **Mass & Inertia**: Both models have non-positive mass and zero inertia values, likely making them non-reactive.
+- **Model Naming**: Renamed models to reflect their non-reactive nature for clarity.
+- **Geometry Sizes**: Set to zero to ensure no physical interactions occur from geometry size, focusing solely on inertia and mass properties.
+- **Purpose**: This setup aims for neither body to be reactive in collision, directly targeting the assertion condition.

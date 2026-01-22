@@ -1,0 +1,59 @@
+<%
+  fuzz_seed = ENV['SEED'] ? ENV['SEED'].to_i : Time.now.to_i
+  srand(fuzz_seed)
+  # 基础随机
+  def r(min, max); rand() * (max - min) + min; end
+  def choose(*args); args.sample; end
+  # 极端浮点数 helper
+  def nasty_float
+    [0.0, -1.0, -9999.9, 1.0e9, 1.0e-9, Float::NAN, Float::INFINITY].sample
+  end
+%>
+<!-- Target Assertion Guided Generation -->
+
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <model name="trigger_assertion">
+    <pose>0 0 0 0 0 0</pose>
+    <static>false</static>
+
+    <!-- Create a skeleton with no valid degrees of freedom -->
+    <link name="link1">
+      <pose>0 0 0 0 0 0</pose>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.1</ixx>
+          <iyy>0.1</iyy>
+          <izz>0.1</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+    </link>
+
+    <!-- Joint setup intended to expire degrees of freedom -->
+    <joint name="joint1" type="revolute">
+      <parent>world</parent>
+      <child>link1</child>
+      <pose>0 0 0 0 0 0</pose>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1.0</lower>
+          <upper>-1.0</upper> <!-- Intentionally set same lower and upper limits -->
+        </limit>
+        <dynamics>
+          <damping>1e9</damping> <!-- Extremely high damping to cause instability -->
+        </dynamics>
+      </axis>
+    </joint>
+
+    <!-- Generate a MetaSkeleton with no degrees of freedom -->
+    <plugin name="expire_dofs" filename="libexpire_dofs_plugin.so">
+      <skeleton_name>expired_skeleton</skeleton_name>
+      <update_rate>0</update_rate> <!-- Disable updates to prevent structural updates -->
+    </plugin>
+  </model>
+</sdf>
