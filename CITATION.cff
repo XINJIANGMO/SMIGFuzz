@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use SMIGFuzz in research, cite this software and the accompanying manuscript."
+type: software
+title: "SMIGFuzz: Structure-Preserving Semantic Mutation and Interaction-Guided Fuzzing for Gazebo"
+authors:
+  - family-names: Ren
+    given-names: Zhilei
+  - family-names: Wang
+    given-names: Yimo
+  - family-names: Qi
+    given-names: Guanxiao
+  - family-names: Jiang
+    given-names: He
+abstract: "Gazebo fuzzing with reusable semantic mutation templates and interaction-guided testing."
+repository-code: "https://github.com/XINJIANGMO/SMIGFuzz"

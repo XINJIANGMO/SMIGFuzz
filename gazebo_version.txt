@@ -1,0 +1,27 @@
+Distribution: Gazebo Jetty
+Paper environment: Ubuntu Noble; all Gazebo components built from source.
+Reference: https://gazebosim.org/docs/jetty/install/
+
+Component          Jetty major version
+-------------------------------------
+gz-cmake           5.x
+gz-common          7.x
+gz-fuel-tools      11.x
+gz-sim             10.x
+gz-gui             10.x
+gz-launch          9.x
+gz-math            9.x
+gz-msgs            12.x
+gz-physics         9.x
+gz-plugin          4.x
+gz-rendering       10.x
+gz-sensors         10.x
+gz-tools           2.x
+gz-transport       15.x
+gz-utils           4.x
+sdformat           16.x
+
+These are the Jetty collection's major versions, not recovered paper commit pins.
+Exact original commits, patch versions and compiler flags are not present in the
+provided experiment folder. Record them on the experiment host before publishing
+reproducibility claims. Harness executions record available target Git revisions.
